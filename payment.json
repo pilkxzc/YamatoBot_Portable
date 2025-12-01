@@ -1,0 +1,26 @@
+[
+	{
+		"name":"Тариф на 2 місяці — 199$",
+		"url":"https://we.w1",
+		"id":"dac1f3ca-e770-4a6b-8bed-5b174e033c71",
+		"cost":199,
+		"days":60,
+		"type": 1
+	},
+	{
+		"name":"Тариф на 6 місяців — 539$",
+		"url":"https://we.w2",
+		"id":"d6df5ee6-b3d1-4539-a78b-bcc20db5e2ad",
+		"cost":539,
+		"days":180,
+		"type":2
+	},
+	{
+		"name":"Тариф на 12 місяців — 999$",
+		"url":"https://we.w2",
+		"id":"d3712ae1-5e95-4d72-bc23-9aaa7d234c32",
+		"cost":999,
+		"days":360,
+		"type":3
+	}
+]
