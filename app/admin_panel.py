@@ -54,7 +54,7 @@ def is_admin(user_id: int) -> bool:
 
 def create_back_button(callback_data: str = "admin_main") -> List[List[InlineKeyboardButton]]:
     """Create standard back button"""
-    return [[InlineKeyboardButton(text="[BACK] Назад", callback_data=callback_data)]]
+    return [[InlineKeyboardButton(text="⬅️ Назад", callback_data=callback_data)]]
 
 
 # ==================== MAIN DASHBOARD ====================
@@ -64,7 +64,7 @@ async def admin_dashboard(message: Message, state: FSMContext):
     user_id = message.from_user.id
     
     if not is_admin(user_id):
-        await message.answer("[ERROR] У вас немає доступу до адмін-панелі.")
+        await message.answer("❌ У вас немає доступу до адмін-панелі.")
         return
     
     await state.clear()
@@ -82,41 +82,41 @@ async def admin_dashboard(message: Message, state: FSMContext):
         completed = sum(1 for u in funnel_data.values() if u.get("funnel_completed"))
         
         stats_text = (
-            "[DASHBOARD] <b>YAMATO ADMIN PANEL</b>\n"
-            f"[INFO] Admin: {message.from_user.full_name}\n"
-            f"[STATS] Time: {datetime.now().strftime('%d.%m.%Y %H:%M')}\n\n"
+            "📊 <b>АДМІН-ПАНЕЛЬ YAMATO</b>\n"
+            f"ℹ️ Адмін: {message.from_user.full_name}\n"
+            f"📈 Час: {datetime.now().strftime('%d.%m.%Y %H:%M')}\n\n"
             
-            "<b>[STATS] Live Stats:</b>\n"
-            f"[USER] Active Subscriptions: <b>{active_subs}</b>\n"
-            f"[OK] New Today: <b>{today_new}</b>\n"
-            f"[SYNC] New This Week: <b>{week_new}</b>\n"
-            f"[START] Registrations Today: <b>{reg_today}</b>\n"
-            f"[DATABASE] Total Users: <b>{reg_all}</b>\n\n"
+            "<b>📈 Жива статистика:</b>\n"
+            f"👤 Активних підписок: <b>{active_subs}</b>\n"
+            f"✅ Нових сьогодні: <b>{today_new}</b>\n"
+            f"🔄 Нових за тиждень: <b>{week_new}</b>\n"
+            f"🚀 Реєстрацій сьогодні: <b>{reg_today}</b>\n"
+            f"💾 Всього користувачів: <b>{reg_all}</b>\n\n"
             
-            f"<b>[FUNNEL] Funnel Status:</b>\n"
-            f"[INFO] In Funnel: <b>{funnel_users}</b>\n"
-            f"[OK] Completed: <b>{completed}</b>\n"
-            f"[SYNC] In Progress: <b>{max(funnel_users - completed, 0)}</b>"
+            f"<b>📮 Статус воронки:</b>\n"
+            f"ℹ️ У воронці: <b>{funnel_users}</b>\n"
+            f"✅ Завершено: <b>{completed}</b>\n"
+            f"🔄 В процесі: <b>{max(funnel_users - completed, 0)}</b>"
         )
     except Exception as e:
         logger.error(f"Error loading stats: {e}")
-        stats_text = "[ERROR] <b>Помилка завантаження статистики</b>"
+        stats_text = "❌ <b>Помилка завантаження статистики</b>"
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="[USER] Users", callback_data="admin_users_menu"),
-            InlineKeyboardButton(text="[STATS] Stats", callback_data="admin_stats_detailed")
+            InlineKeyboardButton(text="👥 Користувачі", callback_data="admin_users_menu"),
+            InlineKeyboardButton(text="📈 Статистика", callback_data="admin_stats_detailed")
         ],
         [
-            InlineKeyboardButton(text="[PAYMENT] Grant Access", callback_data="admin_grant_access"),
-            InlineKeyboardButton(text="[FUNNEL] Send Block", callback_data="admin_send_block")
+            InlineKeyboardButton(text="💳 Видати доступ", callback_data="admin_grant_access"),
+            InlineKeyboardButton(text="📮 Надіслати блок", callback_data="admin_send_block")
         ],
         [
-            InlineKeyboardButton(text="[SEARCH] Search User", callback_data="admin_search_user"),
-            InlineKeyboardButton(text="[BROADCAST] Broadcast", callback_data="admin_broadcast")
+            InlineKeyboardButton(text="🔍 Пошук", callback_data="admin_search_user"),
+            InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
         ],
         [
-            InlineKeyboardButton(text="[SYNC] Refresh Stats", callback_data="admin_refresh_dashboard")
+            InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard")
         ]
     ])
     
@@ -126,19 +126,78 @@ async def admin_dashboard(message: Message, state: FSMContext):
 @admin_router.callback_query(F.data == "admin_main")
 async def admin_main_callback(callback: CallbackQuery, state: FSMContext):
     """Return to main dashboard from callback"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
     await callback.answer()
     await state.clear()
-    await admin_dashboard(callback.message, state)
+    
+    # Get live statistics
+    try:
+        active_subs = await rq.get_userspayed_count() or 0
+        today_new = await rq.get_userspayed_today() or 0
+        week_new = await rq.get_userspayed_countweek() or 0
+        reg_today = await rq.get_reg_today() or 0
+        reg_all = await rq.get_reg_alltime() or 0
+        
+        # Funnel stats
+        funnel_users = len(funnel_data)
+        completed = sum(1 for u in funnel_data.values() if u.get("funnel_completed"))
+        
+        stats_text = (
+            "📊 <b>АДМІН-ПАНЕЛЬ YAMATO</b>\n"
+            f"ℹ️ Адмін: {callback.from_user.full_name}\n"
+            f"📈 Час: {datetime.now().strftime('%d.%m.%Y %H:%M')}\n\n"
+            
+            "<b>📈 Жива статистика:</b>\n"
+            f"👤 Активних підписок: <b>{active_subs}</b>\n"
+            f"✅ Нових сьогодні: <b>{today_new}</b>\n"
+            f"🔄 Нових за тиждень: <b>{week_new}</b>\n"
+            f"🚀 Реєстрацій сьогодні: <b>{reg_today}</b>\n"
+            f"💾 Всього користувачів: <b>{reg_all}</b>\n\n"
+            
+            f"<b>📮 Статус воронки:</b>\n"
+            f"ℹ️ У воронці: <b>{funnel_users}</b>\n"
+            f"✅ Завершено: <b>{completed}</b>\n"
+            f"🔄 В процесі: <b>{max(funnel_users - completed, 0)}</b>"
+        )
+    except Exception as e:
+        logger.error(f"Error loading stats: {e}")
+        stats_text = "❌ <b>Помилка завантаження статистики</b>"
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="👥 Користувачі", callback_data="admin_users_menu"),
+            InlineKeyboardButton(text="📈 Статистика", callback_data="admin_stats_detailed")
+        ],
+        [
+            InlineKeyboardButton(text="💳 Видати доступ", callback_data="admin_grant_access"),
+            InlineKeyboardButton(text="📮 Надіслати блок", callback_data="admin_send_block")
+        ],
+        [
+            InlineKeyboardButton(text="🔍 Пошук", callback_data="admin_search_user"),
+            InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
+        ],
+        [
+            InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard")
+        ]
+    ])
+    
+    try:
+        await callback.message.edit_text(stats_text, reply_markup=keyboard, parse_mode="HTML")
+    except:
+        await callback.message.answer(stats_text, reply_markup=keyboard, parse_mode="HTML")
 
 
 @admin_router.callback_query(F.data == "admin_refresh_dashboard")
 async def admin_refresh_dashboard(callback: CallbackQuery):
     """Refresh dashboard stats"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
-    await callback.answer("[SYNC] Refreshing...", show_alert=False)
+    await callback.answer("🔄 Оновлення...", show_alert=False)
     
     # Reload stats
     try:
@@ -152,45 +211,45 @@ async def admin_refresh_dashboard(callback: CallbackQuery):
         completed = sum(1 for u in funnel_data.values() if u.get("funnel_completed"))
         
         stats_text = (
-            "[DASHBOARD] <b>YAMATO ADMIN PANEL</b>\n"
-            f"[INFO] Admin: {callback.from_user.full_name}\n"
-            f"[STATS] Time: {datetime.now().strftime('%d.%m.%Y %H:%M')}\n\n"
+            "📊 <b>АДМІН-ПАНЕЛЬ YAMATO</b>\n"
+            f"ℹ️ Адмін: {callback.from_user.full_name}\n"
+            f"📈 Час: {datetime.now().strftime('%d.%m.%Y %H:%M')}\n\n"
             
-            "<b>[STATS] Live Stats:</b>\n"
-            f"[USER] Active Subscriptions: <b>{active_subs}</b>\n"
-            f"[OK] New Today: <b>{today_new}</b>\n"
-            f"[SYNC] New This Week: <b>{week_new}</b>\n"
-            f"[START] Registrations Today: <b>{reg_today}</b>\n"
-            f"[DATABASE] Total Users: <b>{reg_all}</b>\n\n"
+            "<b>📈 Жива статистика:</b>\n"
+            f"👤 Активних підписок: <b>{active_subs}</b>\n"
+            f"✅ Нових сьогодні: <b>{today_new}</b>\n"
+            f"🔄 Нових за тиждень: <b>{week_new}</b>\n"
+            f"🚀 Реєстрацій сьогодні: <b>{reg_today}</b>\n"
+            f"💾 Всього користувачів: <b>{reg_all}</b>\n\n"
             
-            f"<b>[FUNNEL] Funnel Status:</b>\n"
-            f"[INFO] In Funnel: <b>{funnel_users}</b>\n"
-            f"[OK] Completed: <b>{completed}</b>\n"
-            f"[SYNC] In Progress: <b>{max(funnel_users - completed, 0)}</b>"
+            f"<b>📮 Статус воронки:</b>\n"
+            f"ℹ️ У воронці: <b>{funnel_users}</b>\n"
+            f"✅ Завершено: <b>{completed}</b>\n"
+            f"🔄 В процесі: <b>{max(funnel_users - completed, 0)}</b>"
         )
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="[USER] Users", callback_data="admin_users_menu"),
-                InlineKeyboardButton(text="[STATS] Stats", callback_data="admin_stats_detailed")
+                InlineKeyboardButton(text="👥 Користувачі", callback_data="admin_users_menu"),
+                InlineKeyboardButton(text="📈 Статистика", callback_data="admin_stats_detailed")
             ],
             [
-                InlineKeyboardButton(text="[PAYMENT] Grant Access", callback_data="admin_grant_access"),
-                InlineKeyboardButton(text="[FUNNEL] Send Block", callback_data="admin_send_block")
+                InlineKeyboardButton(text="💳 Видати доступ", callback_data="admin_grant_access"),
+                InlineKeyboardButton(text="📮 Надіслати блок", callback_data="admin_send_block")
             ],
             [
-                InlineKeyboardButton(text="[SEARCH] Search User", callback_data="admin_search_user"),
-                InlineKeyboardButton(text="[BROADCAST] Broadcast", callback_data="admin_broadcast")
+                InlineKeyboardButton(text="🔍 Пошук", callback_data="admin_search_user"),
+                InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
             ],
             [
-                InlineKeyboardButton(text="[SYNC] Refresh Stats", callback_data="admin_refresh_dashboard")
+                InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard")
             ]
         ])
         
         await callback.message.edit_text(stats_text, reply_markup=keyboard, parse_mode="HTML")
     except Exception as e:
         logger.error(f"Error refreshing dashboard: {e}")
-        await callback.answer("[ERROR] Failed to refresh", show_alert=True)
+        await callback.answer("❌ Не вдалося оновити", show_alert=True)
 
 
 # ==================== USER MANAGEMENT ====================
