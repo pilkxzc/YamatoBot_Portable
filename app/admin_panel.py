@@ -257,31 +257,31 @@ async def admin_refresh_dashboard(callback: CallbackQuery):
 async def admin_users_menu(callback: CallbackQuery):
     """User management menu"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="[LIST] All Users", callback_data="admin_users_list:1"),
-            InlineKeyboardButton(text="[PAYMENT] Active Subs", callback_data="admin_users_active:1")
+            InlineKeyboardButton(text="📋 Всі користувачі", callback_data="admin_users_list:1"),
+            InlineKeyboardButton(text="💳 Активні підписки", callback_data="admin_users_active:1")
         ],
         [
-            InlineKeyboardButton(text="[WARNING] Expiring Soon", callback_data="admin_users_expiring:1"),
-            InlineKeyboardButton(text="[NEW] Recent Users", callback_data="admin_users_recent:1")
+            InlineKeyboardButton(text="⚠️ Закінчуються", callback_data="admin_users_expiring:1"),
+            InlineKeyboardButton(text="🆕 Нові", callback_data="admin_users_recent:1")
         ],
         [
-            InlineKeyboardButton(text="[SEARCH] Search", callback_data="admin_search_user")
+            InlineKeyboardButton(text="🔍 Пошук", callback_data="admin_search_user")
         ],
         [
-            InlineKeyboardButton(text="[BACK] Back", callback_data="admin_main")
+            InlineKeyboardButton(text="⬅️ Назад", callback_data="admin_main")
         ]
     ])
     
     text = (
-        "<b>[USER] USER MANAGEMENT</b>\n\n"
-        "Select action:"
+        "<b>👥 УПРАВЛІННЯ КОРИСТУВАЧАМИ</b>\n\n"
+        "Оберіть дію:"
     )
     
     try:
@@ -297,7 +297,7 @@ PAGE_SIZE = 8
 async def admin_users_list(callback: CallbackQuery):
     """Paginated user list"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
@@ -319,19 +319,19 @@ async def admin_users_list(callback: CallbackQuery):
     users = await rq.get_users_page(page, PAGE_SIZE)
     
     text = (
-        f"<b>[LIST] ALL USERS</b>\n"
-        f"[INFO] Page {page}/{pages} • Total: {total}\n\n"
+        f"<b>📋 ВСІ КОРИСТУВАЧІ</b>\n"
+        f"ℹ️ Сторінка {page}/{pages} • Всього: {total}\n\n"
     )
     
     keyboard_rows = []
     
     for user in users:
-        name = user.get("name") or "Unknown"
+        name = user.get("name") or "Невідомо"
         tg_id = user["tg_id"]
         
         # Get subscription status
         sub = await rq.menu_subscribe(tg_id)
-        status_icon = "[OK]" if sub and sub.get("type") else "[ERROR]"
+        status_icon = "✅" if sub and sub.get("type") else "❌"
         
         button_text = f"{status_icon} {name[:15]} • {tg_id}"
         keyboard_rows.append([
@@ -341,13 +341,13 @@ async def admin_users_list(callback: CallbackQuery):
     # Navigation
     nav_buttons = []
     if page > 1:
-        nav_buttons.append(InlineKeyboardButton(text="[BACK]", callback_data=f"admin_users_list:{page-1}"))
+        nav_buttons.append(InlineKeyboardButton(text="⬅️", callback_data=f"admin_users_list:{page-1}"))
     nav_buttons.append(InlineKeyboardButton(text=f"{page}/{pages}", callback_data="admin_noop"))
     if page < pages:
-        nav_buttons.append(InlineKeyboardButton(text="[NEXT]", callback_data=f"admin_users_list:{page+1}"))
+        nav_buttons.append(InlineKeyboardButton(text="➡️", callback_data=f"admin_users_list:{page+1}"))
     
     keyboard_rows.append(nav_buttons)
-    keyboard_rows.append([InlineKeyboardButton(text="[BACK] Menu", callback_data="admin_users_menu")])
+    keyboard_rows.append([InlineKeyboardButton(text="⬅️ Меню", callback_data="admin_users_menu")])
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=keyboard_rows)
     
@@ -361,7 +361,7 @@ async def admin_users_list(callback: CallbackQuery):
 async def admin_user_details(callback: CallbackQuery):
     """Detailed user card with quick actions"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
@@ -372,19 +372,19 @@ async def admin_user_details(callback: CallbackQuery):
     
     # Get user data
     name_email = await rq.get_email_name_to_id(tg_id)
-    name = name_email[0] if name_email else "Unknown"
-    email = name_email[1] if name_email else "Not set"
+    name = name_email[0] if name_email else "Невідомо"
+    email = name_email[1] if name_email else "Не вказано"
     
     # Subscription
     sub = await rq.menu_subscribe(tg_id)
-    status = "[ERROR] Inactive"
+    status = "❌ Неактивна"
     expires = "—"
     tg_link = "—"
     disc_link = "—"
     days_left = 0
     
     if sub and sub.get("type"):
-        status = "[OK] Active"
+        status = "✅ Активна"
         tg_link = sub["text"][0] if sub.get("text") else "—"
         if sub.get("text") and len(sub["text"]) > 1:
             disc_link = sub["text"][1]
@@ -395,59 +395,61 @@ async def admin_user_details(callback: CallbackQuery):
             days_left = (exp_date - datetime.now()).days
             
             if days_left < 0:
-                status = "[ERROR] Expired"
+                status = "❌ Закінчилася"
             elif days_left <= 3:
-                status = "[WARNING] Expiring Soon"
+                status = "⚠️ Закінчується"
     
     # Promo code
     promo = await rq.get_promo_code_by_tg_id(tg_id)
     
     # Funnel status
-    funnel_status = "Not started"
+    funnel_status = "Не розпочато"
     if tg_id in funnel_data:
         user_funnel = funnel_data[tg_id]
         if user_funnel.get("funnel_completed"):
-            funnel_status = "[OK] Completed"
+            funnel_status = "✅ Завершено"
         elif user_funnel.get("survey_started"):
-            funnel_status = "[SYNC] In survey"
+            funnel_status = "🔄 У анкеті"
         else:
             current_block = user_funnel.get("current_block", 0)
-            funnel_status = f"[INFO] Block {current_block}/9"
+            funnel_status = f"ℹ️ Блок {current_block}/9"
     
     text = (
-        f"<b>[USER] USER CARD</b>\n\n"
-        f"[ID] <code>{tg_id}</code>\n"
-        f"[NAME] {name}\n"
-        f"[EMAIL] {email}\n"
-        f"[PROMO] {promo or 'None'}\n\n"
+        f"<b>👤 КАРТКА КОРИСТУВАЧА</b>\n\n"
+        f"🆔 <code>{tg_id}</code>\n"
+        f"📛 {name}\n"
+        f"📧 {email}\n"
+        f"🎫 {promo or 'Немає'}\n\n"
         
-        f"<b>[PAYMENT] SUBSCRIPTION</b>\n"
+        f"<b>💳 ПІДПИСКА</b>\n"
         f"{status}\n"
-        f"[CALENDAR] Expires: {expires}\n"
-        f"[STATS] Days left: {days_left if days_left > 0 else 'Expired'}\n\n"
+        f"📅 Діє до: {expires}\n"
+        f"📈 Днів залишилось: {days_left if days_left > 0 else 'Закінчилась'}\n\n"
         
-        f"<b>[FUNNEL] FUNNEL STATUS</b>\n"
+        f"<b>📮 СТАТУС ВОРОНКИ</b>\n"
         f"{funnel_status}\n\n"
         
-        f"<b>[LINK] INVITES</b>\n"
-        f"[TG] {tg_link}\n"
-        f"[DISCORD] {disc_link}"
+        f"<b>🔗 ЗАПРОШЕННЯ</b>\n"
+        f"💬 {tg_link}\n"
+        f"🎮 {disc_link}"
     )
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="[PAYMENT] Grant Access", callback_data=f"admin_quick_grant:{tg_id}:{ref_page}"),
-            InlineKeyboardButton(text="[EDIT] Edit Sub", callback_data=f"admin_edit_sub:{tg_id}:{ref_page}")
+            InlineKeyboardButton(text="💳 Видати доступ", callback_data=f"admin_quick_grant:{tg_id}:{ref_page}"),
+            InlineKeyboardButton(text="✏️ Редагувати", callback_data=f"admin_edit_sub:{tg_id}:{ref_page}")
         ],
         [
-            InlineKeyboardButton(text="[FUNNEL] Send Block", callback_data=f"admin_quick_block:{tg_id}:{ref_page}"),
-            InlineKeyboardButton(text="[SYNC] Reset Funnel", callback_data=f"admin_quick_reset:{tg_id}:{ref_page}")
+            InlineKeyboardButton(text="📮 Надіслати блок", callback_data=f"admin_quick_block:{tg_id}:{ref_page}"),
+            InlineKeyboardButton(text="🔄 Скинути воронку", callback_data=f"admin_quick_reset:{tg_id}:{ref_page}")
         ],
         [
-            InlineKeyboardButton(text="[MESSAGE] Send Message", callback_data=f"admin_send_msg:{tg_id}:{ref_page}")
+            InlineKeyboardButton(text="💬 Надіслати повідомлення", callback_data=f"admin_send_msg:{tg_id}:{ref_page}")
         ],
         [
-            InlineKeyboardButton(text="[BACK] Back to List", callback_data=f"admin_users_list:{ref_page}")
+            InlineKeyboardButton(text="⬅️ До списку", callback_data=f"admin_users_list:{ref_page}")
+        ]
+    ])
         ]
     ])
     
@@ -462,15 +464,15 @@ async def admin_user_details(callback: CallbackQuery):
 async def grant_access_start(callback: CallbackQuery, state: FSMContext):
     """Start grant access flow"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
     await state.clear()
     
     text = (
-        "<b>[PAYMENT] GRANT ACCESS</b>\n\n"
-        "[INPUT] Send Telegram ID:"
+        "<b>💳 ВИДАЧА ДОСТУПУ</b>\n\n"
+        "⌨️ Надішліть Telegram ID:"
     )
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
@@ -483,7 +485,7 @@ async def grant_access_start(callback: CallbackQuery, state: FSMContext):
 async def grant_access_quick(callback: CallbackQuery, state: FSMContext):
     """Quick grant access from user card"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
@@ -496,29 +498,29 @@ async def grant_access_quick(callback: CallbackQuery, state: FSMContext):
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="7 days", callback_data="admin_grant_days:7"),
-            InlineKeyboardButton(text="14 days", callback_data="admin_grant_days:14")
+            InlineKeyboardButton(text="7 днів", callback_data="admin_grant_days:7"),
+            InlineKeyboardButton(text="14 днів", callback_data="admin_grant_days:14")
         ],
         [
-            InlineKeyboardButton(text="30 days", callback_data="admin_grant_days:30"),
-            InlineKeyboardButton(text="60 days", callback_data="admin_grant_days:60")
+            InlineKeyboardButton(text="30 днів", callback_data="admin_grant_days:30"),
+            InlineKeyboardButton(text="60 днів", callback_data="admin_grant_days:60")
         ],
         [
-            InlineKeyboardButton(text="90 days", callback_data="admin_grant_days:90"),
-            InlineKeyboardButton(text="180 days", callback_data="admin_grant_days:180")
+            InlineKeyboardButton(text="90 днів", callback_data="admin_grant_days:90"),
+            InlineKeyboardButton(text="180 днів", callback_data="admin_grant_days:180")
         ],
         [
-            InlineKeyboardButton(text="[INPUT] Custom", callback_data="admin_grant_days:custom")
+            InlineKeyboardButton(text="⌨️ Свій варіант", callback_data="admin_grant_days:custom")
         ],
         [
-            InlineKeyboardButton(text="[BACK] Cancel", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
+            InlineKeyboardButton(text="❌ Скасувати", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
         ]
     ])
     
     text = (
-        f"<b>[PAYMENT] GRANT ACCESS</b>\n\n"
-        f"[USER] User: <code>{tg_id}</code>\n"
-        f"[CALENDAR] Select duration:"
+        f"<b>💳 ВИДАЧА ДОСТУПУ</b>\n\n"
+        f"👤 Користувач: <code>{tg_id}</code>\n"
+        f"📅 Оберіть тривалість:"
     )
     
     try:
@@ -539,40 +541,40 @@ async def grant_access_get_user(message: Message, state: FSMContext):
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="7 days", callback_data="admin_grant_days:7"),
-                InlineKeyboardButton(text="14 days", callback_data="admin_grant_days:14")
+                InlineKeyboardButton(text="7 днів", callback_data="admin_grant_days:7"),
+                InlineKeyboardButton(text="14 днів", callback_data="admin_grant_days:14")
             ],
             [
-                InlineKeyboardButton(text="30 days", callback_data="admin_grant_days:30"),
-                InlineKeyboardButton(text="60 days", callback_data="admin_grant_days:60")
+                InlineKeyboardButton(text="30 днів", callback_data="admin_grant_days:30"),
+                InlineKeyboardButton(text="60 днів", callback_data="admin_grant_days:60")
             ],
             [
-                InlineKeyboardButton(text="90 days", callback_data="admin_grant_days:90"),
-                InlineKeyboardButton(text="180 days", callback_data="admin_grant_days:180")
+                InlineKeyboardButton(text="90 днів", callback_data="admin_grant_days:90"),
+                InlineKeyboardButton(text="180 днів", callback_data="admin_grant_days:180")
             ],
             [
-                InlineKeyboardButton(text="[INPUT] Custom", callback_data="admin_grant_days:custom")
+                InlineKeyboardButton(text="⌨️ Свій варіант", callback_data="admin_grant_days:custom")
             ],
             create_back_button("admin_main")[0]
         ])
         
         text = (
-            f"<b>[PAYMENT] GRANT ACCESS</b>\n\n"
-            f"[OK] User: <code>{user_id}</code>\n"
-            f"[CALENDAR] Select duration:"
+            f"<b>💳 ВИДАЧА ДОСТУПУ</b>\n\n"
+            f"✅ Користувач: <code>{user_id}</code>\n"
+            f"📅 Оберіть тривалість:"
         )
         
         await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
         
     except ValueError:
-        await message.answer("[ERROR] Invalid ID. Try again:")
+        await message.answer("❌ Некоректний ID. Спробуйте ще раз:")
 
 
 @admin_router.callback_query(F.data.startswith("admin_grant_days:"))
 async def grant_access_select_days(callback: CallbackQuery, state: FSMContext):
     """Select days for access grant"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
@@ -581,8 +583,8 @@ async def grant_access_select_days(callback: CallbackQuery, state: FSMContext):
     
     if days_str == "custom":
         text = (
-            "<b>[PAYMENT] GRANT ACCESS</b>\n\n"
-            "[INPUT] Enter custom number of days:"
+            "<b>💳 ВИДАЧА ДОСТУПУ</b>\n\n"
+            "⌨️ Введіть кількість днів:"
         )
         await callback.message.answer(text, parse_mode="HTML")
         await state.set_state(AdminStates.grant_access_days)
@@ -597,22 +599,22 @@ async def grant_access_select_days(callback: CallbackQuery, state: FSMContext):
     # Show confirmation
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="[OK] Confirm", callback_data="admin_grant_confirm"),
-            InlineKeyboardButton(text="[ERROR] Cancel", callback_data="admin_main")
+            InlineKeyboardButton(text="✅ Підтвердити", callback_data="admin_grant_confirm"),
+            InlineKeyboardButton(text="❌ Скасувати", callback_data="admin_main")
         ]
     ])
     
     text = (
-        f"<b>[WARNING] CONFIRM GRANT ACCESS</b>\n\n"
-        f"[USER] User: <code>{user_id}</code>\n"
-        f"[CALENDAR] Days: <b>{days}</b>\n"
-        f"[CALENDAR] Expires: {(datetime.now() + timedelta(days=days)).strftime('%d.%m.%Y')}\n\n"
-        f"[INFO] This will:\n"
-        f"• Create Telegram invite\n"
-        f"• Create Discord invite\n"
-        f"• Send onboarding\n"
-        f"• Update database\n\n"
-        f"[WARNING] Proceed?"
+        f"<b>⚠️ ПІДТВЕРДЖЕННЯ ВИДАЧІ ДОСТУПУ</b>\n\n"
+        f"👤 Користувач: <code>{user_id}</code>\n"
+        f"📅 Днів: <b>{days}</b>\n"
+        f"📅 Діє до: {(datetime.now() + timedelta(days=days)).strftime('%d.%m.%Y')}\n\n"
+        f"ℹ️ Це виконає:\n"
+        f"• Створить Telegram запрошення\n"
+        f"• Створить Discord запрошення\n"
+        f"• Надішле онбординг\n"
+        f"• Оновить базу даних\n\n"
+        f"⚠️ Продовжити?"
     )
     
     try:
@@ -631,7 +633,7 @@ async def grant_access_custom_days(message: Message, state: FSMContext):
         days = int(message.text.strip())
         
         if days < 1 or days > 3650:
-            await message.answer("[ERROR] Days must be between 1 and 3650. Try again:")
+            await message.answer("❌ Днів має бути від 1 до 3650. Спробуйте ще раз:")
             return
         
         await state.update_data(days=days)
@@ -641,38 +643,38 @@ async def grant_access_custom_days(message: Message, state: FSMContext):
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="[OK] Confirm", callback_data="admin_grant_confirm"),
-                InlineKeyboardButton(text="[ERROR] Cancel", callback_data="admin_main")
+                InlineKeyboardButton(text="✅ Підтвердити", callback_data="admin_grant_confirm"),
+                InlineKeyboardButton(text="❌ Скасувати", callback_data="admin_main")
             ]
         ])
         
         text = (
-            f"<b>[WARNING] CONFIRM GRANT ACCESS</b>\n\n"
-            f"[USER] User: <code>{user_id}</code>\n"
-            f"[CALENDAR] Days: <b>{days}</b>\n"
-            f"[CALENDAR] Expires: {(datetime.now() + timedelta(days=days)).strftime('%d.%m.%Y')}\n\n"
-            f"[INFO] This will:\n"
-            f"• Create Telegram invite\n"
-            f"• Create Discord invite\n"
-            f"• Send onboarding\n"
-            f"• Update database\n\n"
-            f"[WARNING] Proceed?"
+            f"<b>⚠️ ПІДТВЕРДЖЕННЯ ВИДАЧІ ДОСТУПУ</b>\n\n"
+            f"👤 Користувач: <code>{user_id}</code>\n"
+            f"📅 Днів: <b>{days}</b>\n"
+            f"📅 Діє до: {(datetime.now() + timedelta(days=days)).strftime('%d.%m.%Y')}\n\n"
+            f"ℹ️ Це виконає:\n"
+            f"• Створить Telegram запрошення\n"
+            f"• Створить Discord запрошення\n"
+            f"• Надішле онбординг\n"
+            f"• Оновить базу даних\n\n"
+            f"⚠️ Продовжити?"
         )
         
         await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
         
     except ValueError:
-        await message.answer("[ERROR] Invalid number. Enter days as integer:")
+        await message.answer("❌ Некоректне число. Введіть кількість днів:")
 
 
 @admin_router.callback_query(F.data == "admin_grant_confirm")
 async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
     """Execute access grant"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
-    await callback.answer("[SYNC] Processing...")
+    await callback.answer("🔄 Обробка...")
     
     data = await state.get_data()
     target_user_id = data.get("target_user_id")
@@ -680,7 +682,7 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
     ref_page = data.get("ref_page", 1)
     
     if not target_user_id or not days:
-        await callback.answer("[ERROR] Missing data", show_alert=True)
+        await callback.answer("❌ Відсутні дані", show_alert=True)
         return
     
     bot = callback.message.bot
@@ -766,29 +768,29 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
         # Build report
         if user_blocked:
             status_text = (
-                f"[WARNING] <b>ACCESS GRANTED (WITH ISSUES)</b>\n\n"
-                f"[USER] User: <code>{target_user_id}</code>\n"
-                f"[CALENDAR] Days: {days}\n"
-                f"[OK] Database: Updated\n\n"
+                f"⚠️ <b>ДОСТУП ВИДАНО (З ПРОБЛЕМАМИ)</b>\n\n"
+                f"👤 Користувач: <code>{target_user_id}</code>\n"
+                f"📅 Днів: {days}\n"
+                f"✅ База даних: Оновлено\n\n"
                 
-                f"<b>[ERROR] DELIVERY FAILED</b>\n"
-                f"[INFO] User blocked bot or hasn't started chat\n\n"
+                f"<b>❌ ДОСТАВКА НЕ ВДАЛАСЯ</b>\n"
+                f"ℹ️ Користувач заблокував бота або не розпочав чат't started chat\n\n"
                 
-                f"<b>[MANUAL] Send manually:</b>\n"
-                f"[TG] {invite_link or 'N/A'}\n"
-                f"[DISCORD] Check Discord bot\n\n"
+                f"<b>👨‍💻 Надішліть вручну:</b>\n"
+                f"💬 {invite_link or 'N/A'}\n"
+                f"🎮 Перевірте Discord бота\n\n"
                 
-                f"[INFO] Ask user to send /start to bot"
+                f"ℹ️ Попросіть користувача надіслати /start боту"
             )
         else:
             status_text = (
-                f"[OK] <b>ACCESS GRANTED SUCCESSFULLY</b>\n\n"
-                f"[USER] User: <code>{target_user_id}</code>\n"
-                f"[CALENDAR] Days: {days}\n"
-                f"[CALENDAR] Expires: {expiration.strftime('%d.%m.%Y')}\n\n"
+                f"✅ <b>ДОСТУП УСПІШНО ВИДАНО</b>\n\n"
+                f"👤 Користувач: <code>{target_user_id}</code>\n"
+                f"📅 Днів: {days}\n"
+                f"📅 Діє до: {expiration.strftime('%d.%m.%Y')}\n\n"
                 
-                f"<b>[STATUS] Actions completed:</b>\n"
-                f"[OK] Database updated\n"
+                f"<b>📊 Виконані дії:</b>\n"
+                f"✅ База даних оновлена\n"
                 f"{'[OK]' if onboarding_sent else '[ERROR]'} Onboarding sent\n"
                 f"{'[OK]' if telegram_invite_sent else '[ERROR]'} Telegram invite sent\n"
                 f"{'[OK]' if discord_requested else '[ERROR]'} Discord invite requested\n"
@@ -799,8 +801,8 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="[USER] View User", callback_data=f"admin_user_details:{target_user_id}:{ref_page}"),
-                InlineKeyboardButton(text="[BACK] Main", callback_data="admin_main")
+                InlineKeyboardButton(text="👤 Переглянути користувача", callback_data=f"admin_user_details:{target_user_id}:{ref_page}"),
+                InlineKeyboardButton(text="⬅️ Головна", callback_data="admin_main")
             ]
         ])
         
@@ -815,10 +817,10 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
         logger.error(f"[ERROR] Critical error in grant access: {e}", exc_info=True)
         
         error_text = (
-            f"[ERROR] <b>FAILED TO GRANT ACCESS</b>\n\n"
-            f"[USER] User: <code>{target_user_id}</code>\n"
-            f"[ERROR] Error: <code>{str(e)}</code>\n\n"
-            f"[INFO] Check logs for details"
+            f"❌ <b>НЕ ВДАЛОСЯ ВИДАТИ ДОСТУП</b>\n\n"
+            f"👤 Користувач: <code>{target_user_id}</code>\n"
+            f"❌ Помилка: <code>{str(e)}</code>\n\n"
+            f"ℹ️ Перевірте логи для деталей"
         )
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
@@ -836,15 +838,15 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
 async def send_block_start(callback: CallbackQuery, state: FSMContext):
     """Start send block flow"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
     await state.clear()
     
     text = (
-        "<b>[FUNNEL] SEND FUNNEL BLOCK</b>\n\n"
-        "[INPUT] Send Telegram ID:"
+        "<b>📮 НАДІСЛАТИ БЛОК ВОРОНКИ</b>\n\n"
+        "⌨️ Надішліть Telegram ID:"
     )
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
@@ -857,7 +859,7 @@ async def send_block_start(callback: CallbackQuery, state: FSMContext):
 async def send_block_quick(callback: CallbackQuery, state: FSMContext):
     """Quick send block from user card"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
@@ -870,33 +872,33 @@ async def send_block_quick(callback: CallbackQuery, state: FSMContext):
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="1. Welcome", callback_data="admin_block_send:1"),
-            InlineKeyboardButton(text="2. Tutorial", callback_data="admin_block_send:2")
+            InlineKeyboardButton(text="1️⃣ Привітання", callback_data="admin_block_send:1"),
+            InlineKeyboardButton(text="2️⃣ Туторіал", callback_data="admin_block_send:2")
         ],
         [
-            InlineKeyboardButton(text="3. After Tutorial", callback_data="admin_block_send:3"),
-            InlineKeyboardButton(text="4. Sneak Peek", callback_data="admin_block_send:4")
+            InlineKeyboardButton(text="3️⃣ Після туторіалу", callback_data="admin_block_send:3"),
+            InlineKeyboardButton(text="4️⃣ Анонс", callback_data="admin_block_send:4")
         ],
         [
-            InlineKeyboardButton(text="5. Emotional", callback_data="admin_block_send:5"),
-            InlineKeyboardButton(text="6. Survey", callback_data="admin_block_send:6")
+            InlineKeyboardButton(text="5️⃣ Емоційний", callback_data="admin_block_send:5"),
+            InlineKeyboardButton(text="6️⃣ Анкета", callback_data="admin_block_send:6")
         ],
         [
-            InlineKeyboardButton(text="7. Social Proof", callback_data="admin_block_send:7"),
-            InlineKeyboardButton(text="8. Conversion", callback_data="admin_block_send:8")
+            InlineKeyboardButton(text="7️⃣ Соціальний доказ", callback_data="admin_block_send:7"),
+            InlineKeyboardButton(text="8️⃣ Конверсія", callback_data="admin_block_send:8")
         ],
         [
-            InlineKeyboardButton(text="9. Onboarding", callback_data="admin_block_send:9")
+            InlineKeyboardButton(text="9️⃣ Онбординг", callback_data="admin_block_send:9")
         ],
         [
-            InlineKeyboardButton(text="[BACK] Cancel", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
+            InlineKeyboardButton(text="❌ Скасувати", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
         ]
     ])
     
     text = (
-        f"<b>[FUNNEL] SEND BLOCK</b>\n\n"
+        f"<b>📮 НАДІСЛАТИ БЛОК</b>\n\n"
         f"[USER] User: <code>{tg_id}</code>\n"
-        f"[SELECT] Choose block:"
+        f"👆 Оберіть блок:"
     )
     
     try:
@@ -917,31 +919,31 @@ async def send_block_select(message: Message, state: FSMContext):
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="1. Welcome", callback_data="admin_block_send:1"),
-                InlineKeyboardButton(text="2. Tutorial", callback_data="admin_block_send:2")
+                InlineKeyboardButton(text="1️⃣ Привітання", callback_data="admin_block_send:1"),
+                InlineKeyboardButton(text="2️⃣ Туторіал", callback_data="admin_block_send:2")
             ],
             [
-                InlineKeyboardButton(text="3. After Tutorial", callback_data="admin_block_send:3"),
-                InlineKeyboardButton(text="4. Sneak Peek", callback_data="admin_block_send:4")
+                InlineKeyboardButton(text="3️⃣ Після туторіалу", callback_data="admin_block_send:3"),
+                InlineKeyboardButton(text="4️⃣ Анонс", callback_data="admin_block_send:4")
             ],
             [
-                InlineKeyboardButton(text="5. Emotional", callback_data="admin_block_send:5"),
-                InlineKeyboardButton(text="6. Survey", callback_data="admin_block_send:6")
+                InlineKeyboardButton(text="5️⃣ Емоційний", callback_data="admin_block_send:5"),
+                InlineKeyboardButton(text="6️⃣ Анкета", callback_data="admin_block_send:6")
             ],
             [
-                InlineKeyboardButton(text="7. Social Proof", callback_data="admin_block_send:7"),
-                InlineKeyboardButton(text="8. Conversion", callback_data="admin_block_send:8")
+                InlineKeyboardButton(text="7️⃣ Соціальний доказ", callback_data="admin_block_send:7"),
+                InlineKeyboardButton(text="8️⃣ Конверсія", callback_data="admin_block_send:8")
             ],
             [
-                InlineKeyboardButton(text="9. Onboarding", callback_data="admin_block_send:9")
+                InlineKeyboardButton(text="9️⃣ Онбординг", callback_data="admin_block_send:9")
             ],
             create_back_button("admin_main")[0]
         ])
         
         text = (
-            f"<b>[FUNNEL] SEND BLOCK</b>\n\n"
+            f"<b>📮 НАДІСЛАТИ БЛОК</b>\n\n"
             f"[OK] User: <code>{user_id}</code>\n"
-            f"[SELECT] Choose block:"
+            f"👆 Оберіть блок:"
         )
         
         await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
@@ -954,17 +956,17 @@ async def send_block_select(message: Message, state: FSMContext):
 async def send_block_execute(callback: CallbackQuery, state: FSMContext):
     """Execute block send"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
-    await callback.answer("[SYNC] Sending...")
+    await callback.answer("🔄 Надсилання...")
     
     data = await state.get_data()
     target_user = data.get("block_target_user")
     ref_page = data.get("ref_page", 1)
     
     if not target_user:
-        await callback.answer("[ERROR] User not selected", show_alert=True)
+        await callback.answer("❌ Користувач не вибраний", show_alert=True)
         return
     
     block_num = int(callback.data.split(":")[1])
@@ -1057,24 +1059,24 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
             sent = True
         
         else:
-            await callback.answer(f"[WARNING] Block {block_num} not implemented yet", show_alert=True)
+            await callback.answer(f"⚠️ Блок {block_num} ще не реалізовано", show_alert=True)
             return
         
         if sent:
             status_text = (
-                f"[OK] <b>BLOCK SENT</b>\n\n"
-                f"[FUNNEL] Block: {block_num}. {block_name}\n"
+                f"✅ <b>БЛОК НАДІСЛАНО</b>\n\n"
+                f"📮 Блок: {block_num}. {block_name}\n"
                 f"[USER] User: <code>{target_user}</code>\n"
-                f"[STATUS] Delivered successfully"
+                f"📊 Успішно доставлено"
             )
             
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="[FUNNEL] Send Another", callback_data=f"admin_quick_block:{target_user}:{ref_page}"),
+                    InlineKeyboardButton(text="📮 Надіслати ще", callback_data=f"admin_quick_block:{target_user}:{ref_page}"),
                 ],
                 [
-                    InlineKeyboardButton(text="[USER] View User", callback_data=f"admin_user_details:{target_user}:{ref_page}"),
-                    InlineKeyboardButton(text="[BACK] Main", callback_data="admin_main")
+                    InlineKeyboardButton(text="👤 Переглянути користувача", callback_data=f"admin_user_details:{target_user}:{ref_page}"),
+                    InlineKeyboardButton(text="⬅️ Головна", callback_data="admin_main")
                 ]
             ])
             
@@ -1089,9 +1091,9 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         logger.error(f"[ERROR] Failed to send block: {e}", exc_info=True)
         
         error_text = (
-            f"[ERROR] <b>FAILED TO SEND BLOCK</b>\n\n"
+            f"❌ <b>НЕ ВДАЛОСЯ НАДІСЛАТИ БЛОК</b>\n\n"
             f"[USER] User: <code>{target_user}</code>\n"
-            f"[ERROR] Error: <code>{str(e)}</code>"
+            f"❌ Помилка: <code>{str(e)}</code>"
         )
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
@@ -1109,17 +1111,17 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
 async def search_user_start(callback: CallbackQuery, state: FSMContext):
     """Start user search"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
     await state.clear()
     
     text = (
-        "<b>[SEARCH] SEARCH USER</b>\n\n"
-        "[INPUT] Enter search query:\n"
+        "<b>🔍 ПОШУК КОРИСТУВАЧА</b>\n\n"
+        "⌨️ Введіть пошуковий запит:\n"
         "• Telegram ID\n"
-        "• Name\n"
+        "• Ім'я\n"
         "• Email"
     )
     
@@ -1149,10 +1151,10 @@ async def search_user_execute(message: Message, state: FSMContext):
             ])
             
             await message.answer(
-                f"[OK] <b>FOUND BY ID</b>\n\n"
-                f"[USER] ID: <code>{user_id}</code>\n"
-                f"[NAME] Name: {name_email[0] or 'Unknown'}\n"
-                f"[EMAIL] Email: {name_email[1] or 'Not set'}",
+                f"✅ <b>ЗНАЙДЕНО ЗА ID</b>\n\n"
+                f"👤 ID: <code>{user_id}</code>\n"
+                f"📛 Ім'я: {name_email[0] or 'Unknown'}\n"
+                f"📧 Email: {name_email[1] or 'Not set'}",
                 reply_markup=keyboard,
                 parse_mode="HTML"
             )
@@ -1163,10 +1165,10 @@ async def search_user_execute(message: Message, state: FSMContext):
     
     # Search by name/email (not implemented in current DB functions, but structure is ready)
     await message.answer(
-        f"[WARNING] <b>SEARCH BY NAME/EMAIL NOT IMPLEMENTED</b>\n\n"
-        f"[INFO] Currently only search by Telegram ID is supported.\n"
-        f"[QUERY] Your query: <code>{query}</code>\n\n"
-        f"[TODO] Name/email search coming soon",
+        f"⚠️ <b>ПОШУК ЗА ІМ'ЯМ/EMAIL НЕ РЕАЛІЗОВАНО</b>\n\n"
+        f"ℹ️ Наразі підтримується лише пошук за Telegram ID.\n"
+        f"❓ Ваш запит: <code>{query}</code>\n\n"
+        f"📝 Пошук за ім'ям/email незабаром",
         parse_mode="HTML"
     )
     await state.clear()
@@ -1177,7 +1179,7 @@ async def search_user_execute(message: Message, state: FSMContext):
 async def show_detailed_stats(callback: CallbackQuery):
     """Show detailed statistics"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
@@ -1200,29 +1202,29 @@ async def show_detailed_stats(callback: CallbackQuery):
         conversion_rate = (active_subs / reg_all * 100) if reg_all > 0 else 0
         
         stats_text = (
-            "<b>[STATS] DETAILED STATISTICS</b>\n\n"
+            "<b>📈 ДЕТАЛЬНА СТАТИСТИКА</b>\n\n"
             
-            "<b>[PAYMENT] SUBSCRIPTIONS</b>\n"
-            f"[OK] Active: <b>{active_subs}</b>\n"
-            f"[NEW] Today: {today_new}\n"
-            f"[CALENDAR] This week: {week_new}\n\n"
+            "<b>💳 ПІДПИСКИ</b>\n"
+            f"✅ Активних: <b>{active_subs}</b>\n"
+            f"🆕 Сьогодні: {today_new}\n"
+            f"📅 Цього тижня: {week_new}\n\n"
             
-            "<b>[USER] REGISTRATIONS</b>\n"
-            f"[NEW] Today: {reg_today}\n"
-            f"[DATABASE] All time: {reg_all}\n"
-            f"[STATS] Conversion: <b>{conversion_rate:.1f}%</b>\n\n"
+            "<b>👤 РЕЄСТРАЦІЇ</b>\n"
+            f"🆕 Сьогодні: {reg_today}\n"
+            f"💾 За весь час: {reg_all}\n"
+            f"📈 Конверсія: <b>{conversion_rate:.1f}%</b>\n\n"
             
-            "<b>[FUNNEL] FUNNEL STATS</b>\n"
-            f"[INFO] In funnel: {funnel_users}\n"
-            f"[OK] Completed: {completed}\n"
-            f"[SYNC] In survey: {in_survey}\n"
-            f"[WARNING] In progress: {in_progress}\n"
-            f"[STATS] Completion rate: <b>{(completed/funnel_users*100) if funnel_users > 0 else 0:.1f}%</b>"
+            "<b>📮 СТАТИСТИКА ВОРОНКИ</b>\n"
+            f"ℹ️ У воронці: {funnel_users}\n"
+            f"✅ Завершено: {completed}\n"
+            f"🔄 В анкеті: {in_survey}\n"
+            f"⚠️ В процесі: {in_progress}\n"
+            f"📈 Відсоток завершення: <b>{(completed/funnel_users*100) if funnel_users > 0 else 0:.1f}%</b>"
         )
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="[SYNC] Refresh", callback_data="admin_stats_detailed")
+                InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_stats_detailed")
             ],
             create_back_button("admin_main")[0]
         ])
@@ -1234,7 +1236,7 @@ async def show_detailed_stats(callback: CallbackQuery):
     
     except Exception as e:
         logger.error(f"[ERROR] Failed to load stats: {e}")
-        await callback.answer("[ERROR] Failed to load statistics", show_alert=True)
+        await callback.answer("❌ Не вдалося завантажити статистику", show_alert=True)
 
 
 # ==================== RESET FUNNEL ====================
@@ -1242,7 +1244,7 @@ async def show_detailed_stats(callback: CallbackQuery):
 async def reset_funnel_quick(callback: CallbackQuery):
     """Quick reset funnel from user card"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     parts = callback.data.split(":")
@@ -1251,20 +1253,20 @@ async def reset_funnel_quick(callback: CallbackQuery):
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="[OK] Confirm Reset", callback_data=f"admin_reset_confirm:{tg_id}:{ref_page}"),
-            InlineKeyboardButton(text="[ERROR] Cancel", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
+            InlineKeyboardButton(text="✅ Підтвердити скидання", callback_data=f"admin_reset_confirm:{tg_id}:{ref_page}"),
+            InlineKeyboardButton(text="❌ Скасувати", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
         ]
     ])
     
     text = (
-        f"<b>[WARNING] RESET FUNNEL</b>\n\n"
+        f"<b>⚠️ СКИДАННЯ ВОРОНКИ</b>\n\n"
         f"[USER] User: <code>{tg_id}</code>\n\n"
-        f"[INFO] This will:\n"
-        f"• Clear funnel progress\n"
-        f"• Cancel scheduled blocks\n"
-        f"• Reset survey data\n\n"
-        f"[WARNING] User will start from beginning\n\n"
-        f"Proceed?"
+        f"ℹ️ Це виконає:\n"
+        f"• Очистить прогрес воронки\n"
+        f"• Скасує заплановані блоки\n"
+        f"• Скине дані анкети\n\n"
+        f"⚠️ Користувач почне спочатку\n\n"
+        f"Продовжити?"
     )
     
     try:
@@ -1277,10 +1279,10 @@ async def reset_funnel_quick(callback: CallbackQuery):
 async def reset_funnel_execute(callback: CallbackQuery):
     """Execute funnel reset"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
-    await callback.answer("[SYNC] Resetting...")
+    await callback.answer("🔄 Скидання...")
     
     parts = callback.data.split(":")
     tg_id = int(parts[1])
@@ -1297,17 +1299,17 @@ async def reset_funnel_execute(callback: CallbackQuery):
         funnel_data.pop(tg_id, None)
         
         status_text = (
-            f"[OK] <b>FUNNEL RESET</b>\n\n"
+            f"✅ <b>ВОРОНКУ СКИНУТО</b>\n\n"
             f"[USER] User: <code>{tg_id}</code>\n"
-            f"[OK] Progress cleared\n"
-            f"[OK] Scheduled blocks cancelled\n"
-            f"[INFO] User will restart on next interaction"
+            f"✅ Прогрес очищено\n"
+            f"✅ Заплановані блоки скасовано\n"
+            f"ℹ️ Користувач почне заново при наступній взаємодії"
         )
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="[USER] View User", callback_data=f"admin_user_details:{tg_id}:{ref_page}"),
-                InlineKeyboardButton(text="[BACK] Main", callback_data="admin_main")
+                InlineKeyboardButton(text="👤 Переглянути користувача", callback_data=f"admin_user_details:{tg_id}:{ref_page}"),
+                InlineKeyboardButton(text="⬅️ Головна", callback_data="admin_main")
             ]
         ])
         
@@ -1320,7 +1322,7 @@ async def reset_funnel_execute(callback: CallbackQuery):
         
     except Exception as e:
         logger.error(f"[ERROR] Failed to reset funnel for {tg_id}: {e}")
-        await callback.answer("[ERROR] Reset failed", show_alert=True)
+        await callback.answer("❌ Скидання не вдалося", show_alert=True)
 
 
 # ==================== NO-OP ====================
@@ -1335,19 +1337,19 @@ async def admin_noop(callback: CallbackQuery):
 async def broadcast_start(callback: CallbackQuery, state: FSMContext):
     """Broadcast message to all users (stub)"""
     if not is_admin(callback.from_user.id):
-        await callback.answer("[ERROR] Access denied", show_alert=True)
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
     
     text = (
-        "<b>[BROADCAST] BROADCAST MESSAGE</b>\n\n"
-        "[WARNING] This feature is coming soon\n\n"
-        "[INFO] Will allow sending messages to:\n"
-        "• All users\n"
-        "• Active subscribers only\n"
-        "• Users in funnel\n"
-        "• Custom filters"
+        "<b>📢 РОЗСИЛКА ПОВІДОМЛЕНЬ</b>\n\n"
+        "⚠️ Ця функція незабаром\n\n"
+        "ℹ️ Дозволить надсилати повідомлення:\n"
+        "• Всім користувачам\n"
+        "• Тільки активним підписникам\n"
+        "• Користувачам у воронці\n"
+        "• За власними фільтрами"
     )
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
