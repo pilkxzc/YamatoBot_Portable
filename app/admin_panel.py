@@ -785,10 +785,10 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
                     member_limit=1
                 )
                 invite_link = invite.invite_link
-                logger.info(f"[OK] Created Telegram invite for {target_user_id}")
+                logger.info(f"✅ Created Telegram invite for {target_user_id}")
             except Exception as e:
                 telegram_error = str(e)
-                logger.error(f"[ERROR] Failed to create Telegram invite: {e}")
+                logger.error(f"❌ Failed to create Telegram invite: {e}")
         
         # Request Discord invite
         discord_requested = False
@@ -796,9 +796,9 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
             try:
                 await bot.payment_listener.create_invite_discord(target_user_id, days)
                 discord_requested = True
-                logger.info(f"[OK] Discord invite requested for {target_user_id}")
+                logger.info(f"✅ Discord invite requested for {target_user_id}")
             except Exception as e:
-                logger.error(f"[ERROR] Failed to request Discord invite: {e}")
+                logger.error(f"❌ Failed to request Discord invite: {e}")
         
         # Save to database
         await rq.add_userpayes(
@@ -808,7 +808,7 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
             tg_link=invite_link or "",
             disc_link=""  # Will be set via Redis callback
         )
-        logger.info(f"[OK] Saved to database for {target_user_id}")
+        logger.info(f"✅ Saved to database for {target_user_id}")
         
         # Send onboarding
         onboarding_sent = False
@@ -819,12 +819,12 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
             notion_url = "https://notion.so/yamato-start"
             await send_onboarding(bot, target_user_id, notion_url)
             onboarding_sent = True
-            logger.info(f"[OK] Onboarding sent to {target_user_id}")
+            logger.info(f"✅ Onboarding sent to {target_user_id}")
         except Exception as e:
             error_msg = str(e)
             if "blocked" in error_msg.lower() or "not found" in error_msg.lower():
                 user_blocked = True
-            logger.warning(f"[WARNING] Onboarding failed for {target_user_id}: {e}")
+            logger.warning(f"⚠️ Onboarding failed for {target_user_id}: {e}")
         
         # Send Telegram invite
         if invite_link:
@@ -833,16 +833,16 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
                     target_user_id,
                     f"[TG] <b>Telegram Group</b>\n\n"
                     f"[LINK] Your invite:\n{invite_link}\n\n"
-                    f"[WARNING] One-time use only",
+                    f"⚠️ One-time use only",
                     parse_mode="HTML"
                 )
                 telegram_invite_sent = True
-                logger.info(f"[OK] Telegram invite sent to {target_user_id}")
+                logger.info(f"✅ Telegram invite sent to {target_user_id}")
             except Exception as e:
                 error_msg = str(e)
                 if "blocked" in error_msg.lower() or "not found" in error_msg.lower():
                     user_blocked = True
-                logger.warning(f"[WARNING] Telegram invite send failed for {target_user_id}: {e}")
+                logger.warning(f"⚠️ Telegram invite send failed for {target_user_id}: {e}")
         
         # Build report
         if user_blocked:
@@ -901,7 +901,7 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
         await state.clear()
         
     except Exception as e:
-        logger.error(f"[ERROR] Critical error in grant access: {e}", exc_info=True)
+        logger.error(f"❌ Critical error in grant access: {e}", exc_info=True)
         
         error_text = (
             f"❌ <b>НЕ ВДАЛОСЯ ВИДАТИ ДОСТУП</b>\n\n"
@@ -984,7 +984,7 @@ async def send_block_quick(callback: CallbackQuery, state: FSMContext):
     
     text = (
         f"<b>📮 НАДІСЛАТИ БЛОК</b>\n\n"
-        f"[USER] User: <code>{tg_id}</code>\n"
+        f"👤 User: <code>{tg_id}</code>\n"
         f"👆 Оберіть блок:"
     )
     
@@ -1029,14 +1029,14 @@ async def send_block_select(message: Message, state: FSMContext):
         
         text = (
             f"<b>📮 НАДІСЛАТИ БЛОК</b>\n\n"
-            f"[OK] User: <code>{user_id}</code>\n"
+            f"✅ User: <code>{user_id}</code>\n"
             f"👆 Оберіть блок:"
         )
         
         await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
         
     except ValueError:
-        await message.answer("[ERROR] Invalid ID. Try again:")
+        await message.answer("❌ Invalid ID. Try again:")
 
 
 @admin_router.callback_query(F.data.startswith("admin_block_send:"))
@@ -1153,7 +1153,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
             status_text = (
                 f"✅ <b>БЛОК НАДІСЛАНО</b>\n\n"
                 f"📮 Блок: {block_num}. {block_name}\n"
-                f"[USER] User: <code>{target_user}</code>\n"
+                f"👤 User: <code>{target_user}</code>\n"
                 f"📊 Успішно доставлено"
             )
             
@@ -1175,11 +1175,11 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         await state.clear()
         
     except Exception as e:
-        logger.error(f"[ERROR] Failed to send block: {e}", exc_info=True)
+        logger.error(f"❌ Failed to send block: {e}", exc_info=True)
         
         error_text = (
             f"❌ <b>НЕ ВДАЛОСЯ НАДІСЛАТИ БЛОК</b>\n\n"
-            f"[USER] User: <code>{target_user}</code>\n"
+            f"👤 User: <code>{target_user}</code>\n"
             f"❌ Помилка: <code>{str(e)}</code>"
         )
         
@@ -1233,7 +1233,7 @@ async def search_user_execute(message: Message, state: FSMContext):
         
         if name_email:
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="[USER] View Details", callback_data=f"admin_user_details:{user_id}:1")],
+                [InlineKeyboardButton(text="👤 View Details", callback_data=f"admin_user_details:{user_id}:1")],
                 create_back_button("admin_users_menu")[0]
             ])
             
@@ -1423,7 +1423,7 @@ async def show_detailed_stats(callback: CallbackQuery):
             await callback.message.answer(stats_text, reply_markup=keyboard, parse_mode="HTML")
     
     except Exception as e:
-        logger.error(f"[ERROR] Failed to load stats: {e}")
+        logger.error(f"❌ Failed to load stats: {e}")
         await callback.answer("❌ Не вдалося завантажити статистику", show_alert=True)
 
 
@@ -1448,7 +1448,7 @@ async def reset_funnel_quick(callback: CallbackQuery):
     
     text = (
         f"<b>⚠️ СКИДАННЯ ВОРОНКИ</b>\n\n"
-        f"[USER] User: <code>{tg_id}</code>\n\n"
+        f"👤 User: <code>{tg_id}</code>\n\n"
         f"ℹ️ Це виконає:\n"
         f"• Очистить прогрес воронки\n"
         f"• Скасує заплановані блоки\n"
@@ -1481,14 +1481,14 @@ async def reset_funnel_execute(callback: CallbackQuery):
         try:
             await FunnelStorage.cancel_all_blocks(tg_id)
         except Exception as e:
-            logger.warning(f"[WARNING] Cancel blocks failed for {tg_id}: {e}")
+            logger.warning(f"⚠️ Cancel blocks failed for {tg_id}: {e}")
         
         # Clear in-memory funnel data
         funnel_data.pop(tg_id, None)
         
         status_text = (
             f"✅ <b>ВОРОНКУ СКИНУТО</b>\n\n"
-            f"[USER] User: <code>{tg_id}</code>\n"
+            f"👤 User: <code>{tg_id}</code>\n"
             f"✅ Прогрес очищено\n"
             f"✅ Заплановані блоки скасовано\n"
             f"ℹ️ Користувач почне заново при наступній взаємодії"
@@ -1506,10 +1506,10 @@ async def reset_funnel_execute(callback: CallbackQuery):
         except:
             await callback.message.answer(status_text, reply_markup=keyboard, parse_mode="HTML")
         
-        logger.info(f"[OK] Funnel reset for user {tg_id} by admin {callback.from_user.id}")
+        logger.info(f"✅ Funnel reset for user {tg_id} by admin {callback.from_user.id}")
         
     except Exception as e:
-        logger.error(f"[ERROR] Failed to reset funnel for {tg_id}: {e}")
+        logger.error(f"❌ Failed to reset funnel for {tg_id}: {e}")
         await callback.answer("❌ Скидання не вдалося", show_alert=True)
 
 

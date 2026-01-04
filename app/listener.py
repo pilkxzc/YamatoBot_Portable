@@ -40,7 +40,7 @@ class PaymentListener:
             # Отримуємо користувачів, які оплатили але не мають Discord посилання
             users = await rq.get_users_without_discord()
             if not users:
-                logger.info("[OK] Всі користувачі мають Discord посилання")
+                logger.info("✅ Всі користувачі мають Discord посилання")
                 return
                 
             logger.info(f"🔍 Знайдено {len(users)} користувачів без Discord посилання")
@@ -50,12 +50,12 @@ class PaymentListener:
                 days = user.get('day_plan')
                 
                 if tg_id and days:
-                    logger.info(f"[SYNC] Створюю новий Discord інвайт для користувача {tg_id}")
+                    logger.info(f"🔄 Створюю новий Discord інвайт для користувача {tg_id}")
                     await self.create_invite_discord(tg_id, days)
                     
-            logger.info("[OK] Завершено перевірку та відправку відсутніх Discord інвайтів")
+            logger.info("✅ Завершено перевірку та відправку відсутніх Discord інвайтів")
         except Exception as e:
-            logger.error(f"[ERROR] Помилка при перевірці відсутніх Discord інвайтів: {e}", exc_info=True)
+            logger.error(f"❌ Помилка при перевірці відсутніх Discord інвайтів: {e}", exc_info=True)
 
     async def start(self):
         self.redis_client = await create_redis_client()
@@ -146,7 +146,7 @@ class PaymentListener:
                     tg_id = tg_id,
                     disd_url = url
                     )
-            logger.info(f"💾 Збережено в базу: {'[OK]' if saved else '[ERROR]'}")
+            logger.info(f"💾 Збережено в базу: {'✅' if saved else '❌'}")
             
             # Відправляємо гарно оформлене повідомлення з Discord invite
             try:
@@ -155,20 +155,20 @@ class PaymentListener:
                     f"🎮 <b>Discord запрошення</b>\n\n"
                     f"🔗 Ваше особисте запрошення до Discord:\n"
                     f"{url}\n\n"
-                    f"[WARNING] <b>Увага!</b> Це посилання одноразове і дійсне протягом терміну підписки.",
+                    f"⚠️ <b>Увага!</b> Це посилання одноразове і дійсне протягом терміну підписки.",
                     parse_mode="HTML"
                 )
-                logger.info(f"[OK] Discord invite надіслано користувачу {tg_id}")
+                logger.info(f"✅ Discord invite надіслано користувачу {tg_id}")
             except Exception as e:
                 error_msg = str(e)
                 if "Forbidden: bot was blocked by the user" in error_msg:
-                    logger.warning(f"[WARNING] Користувач {tg_id} заблокував бота - Discord invite створено, але не доставлено")
+                    logger.warning(f"⚠️ Користувач {tg_id} заблокував бота - Discord invite створено, але не доставлено")
                 elif "Bad Request: chat not found" in error_msg:
-                    logger.warning(f"[WARNING] Чат з користувачем {tg_id} не знайдено - Discord invite створено, але не доставлено")
+                    logger.warning(f"⚠️ Чат з користувачем {tg_id} не знайдено - Discord invite створено, але не доставлено")
                 else:
-                    logger.error(f"[ERROR] Помилка відправки Discord invite користувачу {tg_id}: {e}")
+                    logger.error(f"❌ Помилка відправки Discord invite користувачу {tg_id}: {e}")
             
-            logging.info(f"[OK] Процес створення Discord invite завершено для {tg_id}")
+            logging.info(f"✅ Процес створення Discord invite завершено для {tg_id}")
         except Exception as e:
             logger.error(f"_process_message_url_discord - {e}")
 
@@ -189,13 +189,13 @@ class PaymentListener:
                 await self.redis_client.ping()
                 logger.info("   Redis з'єднання активне (ping successful)")
             except Exception as e:
-                logger.error(f"   [WARNING] Проблема з Redis з'єднанням: {e}")
+                logger.error(f"   ⚠️ Проблема з Redis з'єднанням: {e}")
             
             # Відправляємо повідомлення
             result = await self.redis_client.publish(REDIS_INVITE_DISCORD, json.dumps(message))
-            logger.info(f"[OK] Запит на Discord invite відправлено в Redis (receivers: {result})")
+            logger.info(f"✅ Запит на Discord invite відправлено в Redis (receivers: {result})")
         except Exception as e:
-            logger.error(f"[ERROR] Помилка create_invite_discord: {e}", exc_info=True)
+            logger.error(f"❌ Помилка create_invite_discord: {e}", exc_info=True)
 
 
     async def addgroup(self, tg_id:int, days:int):
@@ -213,13 +213,13 @@ class PaymentListener:
                     member_limit=1  # ОДНОРАЗОВЕ посилання
                 )
                 invite_link = invite_link_obj.invite_link
-                logger.info(f"[OK] Одноразовий інвайт створено для {tg_id}: {invite_link}")
+                logger.info(f"✅ Одноразовий інвайт створено для {tg_id}: {invite_link}")
                 
                 await self.bot.send_message(
                     tg_id,
                     f"� <b>Telegram група</b>\n\n"
                     f"�🔗 Ваше запрошення до групи:\n{invite_link}\n\n"
-                    f"[WARNING] Це посилання одноразове.",
+                    f"⚠️ Це посилання одноразове.",
                     parse_mode="HTML"
                 )
                 
@@ -232,7 +232,7 @@ class PaymentListener:
                 
                 return invite_link
             except Exception as e:
-                logger.error(f"[ERROR] Помилка створення invite link: {e}")
+                logger.error(f"❌ Помилка створення invite link: {e}")
                 logger.error(f"Переконайтесь, що бот є адміністратором групи {group_id}")
                 return None
         except Exception as e:

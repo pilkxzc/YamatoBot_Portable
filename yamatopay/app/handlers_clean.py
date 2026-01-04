@@ -44,7 +44,7 @@ def timeout_handler(timeout_seconds=30):
                 # Try to send error message to user if possible
                 if args and hasattr(args[0], 'answer'):
                     try:
-                        await args[0].answer("[WARNING] Операция заняла слишком много времени. Попробуйте позже.")
+                        await args[0].answer("⚠️ Операция заняла слишком много времени. Попробуйте позже.")
                     except:
                         pass
                 raise
@@ -53,7 +53,7 @@ def timeout_handler(timeout_seconds=30):
                 # Try to send error message to user if possible
                 if args and hasattr(args[0], 'answer'):
                     try:
-                        await args[0].answer("[ERROR] Произошла ошибка. Попробуйте позже.")
+                        await args[0].answer("❌ Произошла ошибка. Попробуйте позже.")
                     except:
                         pass
                 raise
@@ -185,14 +185,14 @@ async def main_subs(message: Message, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"⭐ **ОСОБИСТИЙ КАБІНЕТ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"[USER] **Користувач:** {message.from_user.full_name}\n"
+        f"👤 **Користувач:** {message.from_user.full_name}\n"
         f"🆔 **ID:** `{message.from_user.id}`\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     )
     await message.answer(cabinet_header, parse_mode="Markdown")
     
     # Показуємо індикатор завантаження
-    loading_msg = await message.answer("[SYNC] Завантаження даних підписки...")
+    loading_msg = await message.answer("🔄 Завантаження даних підписки...")
     
     # Асинхронно завантажуємо дані підписки
     async def load_subscription_data():
@@ -244,7 +244,7 @@ async def main_subs(message: Message, state: FSMContext):
                                     "\n[STATS] **ІНФОРМАЦІЯ ПРО ПІДПИСКУ:**\n"
                                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
                                     f"{status_emoji} **Статус:** {status_text}\n\n"
-                                    f"[SCHEDULE] **Залишилось:** {diff.days} днів {hours} годин\n"
+                                    f"⏰ **Залишилось:** {diff.days} днів {hours} годин\n"
                                     f"⏰ **Закінчується:** {date_str}\n"
                                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                                 )
@@ -328,9 +328,9 @@ async def category(callback: CallbackQuery, state: FSMContext):
     )
     
     if m <= 1:
-        tariff_text += f"[SCHEDULE] **Термін:** {m} місяць\n"
+        tariff_text += f"⏰ **Термін:** {m} місяць\n"
     else:
-        tariff_text += f"[SCHEDULE] **Термін:** {m} місяці\n"
+        tariff_text += f"⏰ **Термін:** {m} місяці\n"
         
     tariff_text += (
         f"💵 **Вартість:** ${x['cost']}\n\n"
@@ -543,7 +543,7 @@ async def pay_cash(callback: CallbackQuery, state: FSMContext):
             logger.info(f"Card payment generated - amount: ${price}, url: {payment_url[:20]}...")
             
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="[PAYMENT] Оплатити картою", url=payment_url)]
+                [InlineKeyboardButton(text="💳 Оплатити картою", url=payment_url)]
             ])
 
             await loading_msg.edit_text(payment_card_text, reply_markup=keyboard, parse_mode='Markdown')

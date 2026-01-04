@@ -83,7 +83,7 @@ class PaymentListener:
         # Запускаємо задачу прослуховування
         self.listener_task = asyncio.create_task(self._listen())
         
-        logger.info(f"[OK] Subscribed to channels:")
+        logger.info(f"✅ Subscribed to channels:")
         logger.info(f"   📢 {REDIS_PAYMENT_CHANNEL}")
         logger.info(f"   📢 {REDIS_URL_DISCORD}")
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
@@ -100,7 +100,7 @@ class PaymentListener:
         if self.redis_client:
             await self.redis_client.close()
             
-        logger.info("[OK] Payment Listener stopped")
+        logger.info("✅ Payment Listener stopped")
     
     async def _listen(self):
         """🎧 Основний цикл прослуховування"""
@@ -112,16 +112,16 @@ class PaymentListener:
                     channel = message["channel"]
                     
                     if channel == REDIS_PAYMENT_CHANNEL:
-                        logger.info(f"[MONEY] Payment notification received")
+                        logger.info(f"💰 Payment notification received")
                         await self._process_message(message["data"])
                     elif channel == REDIS_URL_DISCORD:
                         logger.info(f"🔗 Discord URL notification received")
                         await self._process_message_url_discord(message["data"])
 
         except asyncio.CancelledError:
-            logger.info("[WARNING]  Listener task cancelled")
+            logger.info("⚠️  Listener task cancelled")
         except Exception as e:
-            logger.error(f"[ERROR] Error in payment listener: {e}", exc_info=True)
+            logger.error(f"❌ Error in payment listener: {e}", exc_info=True)
     
     async def _process_message(self, data: str):
         """
@@ -137,14 +137,14 @@ class PaymentListener:
             amount = notification.get("amount")
             days = get_days(amount)
             
-            logger.info(f"[STATS] Payment details:")
-            logger.info(f"   [USER] User ID: {tg_id}")
+            logger.info(f"📈 Payment details:")
+            logger.info(f"   👤 User ID: {tg_id}")
             logger.info(f"   💵 Amount: ${amount}")
-            logger.info(f"   [SCHEDULE] Days: {days}")
+            logger.info(f"   ⏰ Days: {days}")
             logger.info(f"   ⚡ Status: {status}")
             
             if status == "completed":
-                logger.info("[OK] Processing successful payment...")
+                logger.info("✅ Processing successful payment...")
                 
                 # Створюємо запрошення Discord
                 await self.create_invite_discord(tg_id, days)
@@ -167,17 +167,17 @@ class PaymentListener:
                         "[OK] Оплата успішно проведена!\n"
                         "🎉 Вітаємо! Доступ активовано."
                     )
-                    logger.info(f"[OK] Payment processed for user {tg_id}")
+                    logger.info(f"✅ Payment processed for user {tg_id}")
                 else:
                     await self.bot.send_message(
                         tg_id, 
                         "[WARNING] Зв'яжіться з менеджером, проблеми з базою."
                     )
-                    logger.error(f"[ERROR] Database error for user {tg_id}")
+                    logger.error(f"❌ Database error for user {tg_id}")
                     
             elif status == "failed":
                 text = "[ERROR] Оплата не пройшла\n"
-                logger.warning(f"[ERROR] Payment failed for user {tg_id}")
+                logger.warning(f"❌ Payment failed for user {tg_id}")
                 await self.bot.send_message(tg_id, text)
                 
             elif status == "none":
@@ -186,10 +186,10 @@ class PaymentListener:
                     "[ERROR] Оплата не проведена, або мережа перегружена\n"
                     "[SYNC] Спробуйте пізніше або зв'яжіться з підтримкою"
                 )
-                logger.warning(f"[WARNING]  Payment not found for user {tg_id}")
+                logger.warning(f"⚠️  Payment not found for user {tg_id}")
                 
         except Exception as e:
-            logger.error(f"[ERROR] Error processing payment message: {e}", exc_info=True)
+            logger.error(f"❌ Error processing payment message: {e}", exc_info=True)
 
     async def _process_message_url_discord(self, data: str):
         """
@@ -210,18 +210,18 @@ class PaymentListener:
             
             try:
                 await self.bot.send_message(tg_id, f"🔗 Discord запрошення:\n{url}")
-                logger.info(f"[OK] Discord invite sent to user {tg_id}")
+                logger.info(f"✅ Discord invite sent to user {tg_id}")
             except Exception as e:
                 error_msg = str(e)
                 if "Forbidden: bot was blocked by the user" in error_msg:
-                    logger.warning(f"[WARNING] User {tg_id} blocked the bot - Discord invite created but not delivered")
+                    logger.warning(f"⚠️ User {tg_id} blocked the bot - Discord invite created but not delivered")
                 elif "Bad Request: chat not found" in error_msg:
-                    logger.warning(f"[WARNING] Chat with user {tg_id} not found - Discord invite created but not delivered")
+                    logger.warning(f"⚠️ Chat with user {tg_id} not found - Discord invite created but not delivered")
                 else:
-                    logger.error(f"[ERROR] Error sending Discord invite to user {tg_id}: {e}")
+                    logger.error(f"❌ Error sending Discord invite to user {tg_id}: {e}")
             
         except Exception as e:
-            logger.error(f"[ERROR] Error processing Discord URL: {e}", exc_info=True)
+            logger.error(f"❌ Error processing Discord URL: {e}", exc_info=True)
 
     async def create_invite_discord(self, tg_id: int, days: int):
         """
@@ -245,7 +245,7 @@ class PaymentListener:
             logger.info(f"📨 Discord invite request sent for user {tg_id}")
             
         except Exception as e:
-            logger.error(f"[ERROR] Error creating Discord invite: {e}", exc_info=True)
+            logger.error(f"❌ Error creating Discord invite: {e}", exc_info=True)
 
     async def addgroup(self, tg_id: int, days: int):
         """
@@ -273,11 +273,11 @@ class PaymentListener:
                 f"🎉 Ваше запрошення в Telegram групу:\n{invite_link.invite_link}"
             )
             
-            logger.info(f"[OK] Telegram invite created for user {tg_id}")
+            logger.info(f"✅ Telegram invite created for user {tg_id}")
             return invite_link.invite_link
             
         except Exception as e:
-            logger.error(f"[ERROR] Error creating Telegram invite: {e}", exc_info=True)
+            logger.error(f"❌ Error creating Telegram invite: {e}", exc_info=True)
             return None
 
     

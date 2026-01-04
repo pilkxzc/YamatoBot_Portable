@@ -6,7 +6,7 @@ from aiogram.utils.keyboard import ReplyKeyboardBuilder, InlineKeyboardBuilder
 keyboard_main = ReplyKeyboardMarkup(
     one_time_keyboard=False,
     keyboard=[
-    [KeyboardButton(text="[PAYMENT] Оплата")],
+    [KeyboardButton(text="💳 Оплата")],
     [KeyboardButton(text="⭐ Особистий кабінет")]
     ],
         resize_keyboard=True,
@@ -44,7 +44,7 @@ keyboard_ipanel =  InlineKeyboardMarkup(inline_keyboard=[
     ])
 
 keyboard_payselect =  InlineKeyboardMarkup(inline_keyboard=[
-    [InlineKeyboardButton(text="карткою [PAYMENT]", callback_data="paymethod_cash")],
+    [InlineKeyboardButton(text="карткою 💳", callback_data="paymethod_cash")],
     [InlineKeyboardButton(text="USDT 🪙", callback_data="paymethod_crypto")],
     ])
 
