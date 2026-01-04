@@ -37,7 +37,8 @@ class SupabaseClient:
             logger.info("[OK] Supabase client initialized")
         except Exception as e:
             logger.error(f"[ERROR] Failed to initialize Supabase client: {e}")
-            raise
+            logger.warning("[WARNING] Bot will continue without Supabase sync")
+            self._client = None  # Don't raise, just set to None
     
     @property
     def client(self) -> Client:
@@ -46,12 +47,19 @@ class SupabaseClient:
             self._initialize_client()
         return self._client
     
+    def is_available(self) -> bool:
+        """Перевірити чи доступний Supabase"""
+        return self._client is not None
+    
     # ═══════════════════════════════════════════════════════════
     # [USER] USER OPERATIONS
     # ═══════════════════════════════════════════════════════════
     
     async def upsert_user(self, user_data: Dict[str, Any]) -> bool:
         """Додати або оновити користувача"""
+        if not self.is_available():
+            logger.debug("[SKIP] Supabase unavailable, skipping user upsert")
+            return False
         try:
             result = await asyncio.to_thread(
                 self.client.table('users').upsert(user_data).execute
