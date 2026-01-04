@@ -54,7 +54,7 @@ async def run_discord_bot_with_restart():
             await discord_main()
             
             # If we reach here, it means the bot exited normally
-            logger.info("[OK] Discord bot exited normally")
+            logger.info("[✅] Discord bot exited normally")
             break
             
         except Exception as e:
@@ -85,7 +85,7 @@ async def run_yamatopay_bot():
             await yamatopay_main()
             
             # If we reach here, it means the bot exited normally
-            logger.info("[OK] YamatoPay bot exited normally")
+            logger.info("[✅] YamatoPay bot exited normally")
             break
             
         except Exception as e:
@@ -135,7 +135,7 @@ async def main():
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         logger.info("🤖 Main Telegram Bot")
         logger.info("📡 Discord Invite Bot")
-        logger.info("[PAYMENT] YamatoPay Bot")
+        logger.info("[💳] YamatoPay Bot")
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         
         # Create tasks for all three bots
@@ -197,7 +197,7 @@ async def main():
             except asyncio.TimeoutError:
                 logger.warning("[WARNING] Some tasks did not complete within timeout")
                 
-        logger.info("[OK] Shutdown complete")
+        logger.info("[✅] Shutdown complete")
 
 if __name__ == "__main__":
     try:

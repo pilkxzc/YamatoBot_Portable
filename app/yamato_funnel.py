@@ -45,7 +45,7 @@ def handle_telegram_error(e: Exception, user_id: int, context: str = "") -> None
 yamato_router = Router()
 
 # Шляхи до медіа (якщо є)
-MEMES_DIR = Path(__file__).parent.parent / "boronkabotTELEGRAM-main" / "memes"
+MEMES_DIR = Path(__file__).parent.parent / "memes"
 WELCOME_MEME = MEMES_DIR / "welcome_to_crypto.jpg"
 TUTORIAL_COVER = MEMES_DIR / "tutorial_cover.jpg"
 
@@ -228,7 +228,7 @@ def _schedule_block4(bot, chat_id: int, user_id: int):
                 (
                     "💎 <b>Ну дивись, шо в нас є</b> 👇\n\n"
                     "🧩 Чек-лист — <b>як за 5 хв відсіяти скам-проекти</b>\n"
-                    "[INFO] Кейс: чувак зробив <b>х3 за тиждень</b> безістерик і \"все пропало\"\n\n"
+                    "ℹ️ Кейс: чувак зробив <b>х3 за тиждень</b> безістерик і \"все пропало\"\n\n"
                     "І це лише <b>10%</b> від того, що ми даємо в Yamato.\n\n"
                     "Тут усе просто:\n"
                     "— <b>ніяких</b> курсів,\n"
@@ -281,7 +281,7 @@ def _schedule_block5(bot, chat_id: int, user_id: int):
                     "<b>Крипта — це не рулетка і не марафон зливів.</b>\n"
                     "Просто більшість не мають нормального оточення, яке підтримає, коли все летить у мінус.\n\n"
                     "Ми в <b>Yamato</b> якраз говоримо про це — ми не просто чат, а місце, де ти відчуєш справжній \"смак\" крипти і досягнеш \"дзену\".\n\n"
-                    "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? [START]"
+                    "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? 🚀"
                 ),
                 reply_markup=keyboard,
                 parse_mode="HTML",
@@ -342,7 +342,7 @@ async def _start_fresh_funnel(message: Message, state: FSMContext):
     caption_text = (
         "Шо, бро, знову на інфоциганів натрапив? 😏\n"
         "Розслабся, тут без гівна.\n\n"
-        "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" [START]\n\n"
+        "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" 🚀\n\n"
         "Коротше, <b>свій чувак у крипті</b>.\n"
         "Тут усе чесно, без водички — чисто <b>практика, альфа і трохи фану</b> 😎\n\n"
         "Готовий зловити щось, що <b>реально працює</b>, а не чергову \"мотивуючу байку\"?"
@@ -393,8 +393,8 @@ async def yamato_start(message: Message, state: FSMContext):
         stage_name = existing_progress.get("stage", "невідомий")
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="[OK] Так, почати спочатку", callback_data="yamato_confirm_restart_yes")],
-            [InlineKeyboardButton(text="[ERROR] Ні, продовжити з того місця", callback_data="yamato_confirm_restart_no")]
+            [InlineKeyboardButton(text="✅ Так, почати спочатку", callback_data="yamato_confirm_restart_yes")],
+            [InlineKeyboardButton(text="❌ Ні, продовжити з того місця", callback_data="yamato_confirm_restart_no")]
         ])
         
         await message.answer(
@@ -424,7 +424,7 @@ async def yamato_confirm_restart_yes(callback: CallbackQuery, state: FSMContext)
 async def yamato_confirm_restart_no(callback: CallbackQuery, state: FSMContext):
     """Користувач хоче продовжити - відновлюємо прогрес"""
     user_id = callback.from_user.id
-    await callback.answer("[OK] Продовжуємо!")
+    await callback.answer("✅ Продовжуємо!")
     
     # Завантажуємо прогрес
     user = await init_funnel_user(user_id)
@@ -477,7 +477,7 @@ async def yamato_confirm_restart_no(callback: CallbackQuery, state: FSMContext):
             [InlineKeyboardButton(text="Мені це треба 🔥", callback_data="yamato_need_this")]
         ])
         await callback.message.answer(
-            "Майже у фіналі! [TARGET]\n"
+            "Майже у фіналі! 🎯\n"
             "Готовий приєднатися?",
             reply_markup=keyboard
         )
@@ -495,7 +495,7 @@ async def yamato_confirm_restart_no(callback: CallbackQuery, state: FSMContext):
     else:
         # Якщо щось незрозуміле - показуємо загальне повідомлення
         await callback.message.answer(
-            "Продовжуємо! [START]\n"
+            "Продовжуємо! 🚀\n"
             "Напиши /start щоб почати заново, або просто продовжуй спілкування."
         )
 
@@ -513,7 +513,7 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
     
     # Якщо БЛОК 2 вже був відправлений
     if user.get("block2_sent"):
-        await callback.answer("[OK] Туторіал вже надіслано!", show_alert=True)
+        await callback.answer("✅ Туторіал вже надіслано!", show_alert=True)
         return
     
     user["block2_processing"] = True
@@ -555,9 +555,9 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
             "Для тебе підготував короткий туторіал із <b>реально корисною інфою</b> — без води, без фігні, все як ти любиш 💪\n\n"
             "Хочеш розібратись, як зібрати свій крипто-портфель і <b>не злити</b> депозит після першої червоної свічки?\n\n"
             "Тут усе по-людському:\n"
-            "[OK] <b>10 хвилин чистої альфи</b>\n"
-            "[OK] Нічого зайвого\n"
-            "[OK] Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
+            "✅ <b>10 хвилин чистої альфи</b>\n"
+            "✅ Нічого зайвого\n"
+            "✅ Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
             "Давай туторіал 👇"
         )
 
@@ -1086,7 +1086,7 @@ async def yamato_to_main_bot(callback: CallbackQuery, state: FSMContext):
         await callback.answer("⏳ Зачекайте, обробляю попередній запит...", show_alert=True)
         return
     
-    await callback.answer("Переходимо до оплати... [PAYMENT]")
+    await callback.answer("Переходимо до оплати... [💳]")
     user["payment_processing"] = True
     
     # Очищаємо стан воронки

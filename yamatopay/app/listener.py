@@ -125,7 +125,7 @@ class PaymentListener:
     
     async def _process_message(self, data: str):
         """
-        [PAYMENT] Обробити повідомлення про оплату
+        [💳] Обробити повідомлення про оплату
         
         Args:
             data: JSON з даними про платіж

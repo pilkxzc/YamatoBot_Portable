@@ -8,7 +8,8 @@ keyboard_main = ReplyKeyboardMarkup(
     keyboard=[
     [KeyboardButton(text="💳 Оплата")],
     # [KeyboardButton(text="💬 Чат"),  KeyboardButton(text="⭐ Особистий кабінет")]  # AI Chat disabled temporarily
-    [KeyboardButton(text="⭐ Особистий кабінет")]
+    [KeyboardButton(text="⭐ Особистий кабінет")],
+    [KeyboardButton(text="💬 Підтримка")]
     ],
         resize_keyboard=True,
         input_field_placeholder="select button"

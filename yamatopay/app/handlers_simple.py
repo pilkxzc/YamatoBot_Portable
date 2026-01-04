@@ -48,7 +48,7 @@ async def cmd_start(message: Message, state: FSMContext):
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             "[TARGET] **Yamato Payment Bot**\n\n"
             "🔹 Оберіть дію з меню нижче:\n"
-            "   [PAYMENT] **Оплата** - придбати підписку\n"
+            "   [💳] **Оплата** - придбати підписку\n"
             "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
             "✨ **Після оплати ви отримаєте:**\n"
             "   [OK] Доступ до закритої Telegram групи\n"
@@ -77,14 +77,14 @@ async def cmd_start(message: Message, state: FSMContext):
 # 🔘 BUTTON HANDLERS
 # ════════════════════════════════════════════════════════════════
 
-@router.message(F.text == "[PAYMENT] Оплата")
+@router.message(F.text == "[💳] Оплата")
 async def main_pay(message: Message, state: FSMContext):
     """Handle payment button"""
     logger.info(f"User {message.from_user.id} clicked payment button")
     
     try:
         payment_text = (
-            "[PAYMENT] **ОПЛАТА ПІДПИСКИ**\n"
+            "[💳] **ОПЛАТА ПІДПИСКИ**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             "📋 **Доступні тарифи:**\n\n"
             "🔥 **Преміум (1 місяць)** - 99₴\n"
@@ -140,9 +140,9 @@ async def personal_cabinet(message: Message, state: FSMContext):
                 f"🆔 **ID:** {message.from_user.id}\n"
                 f"✅ **Статус:** Активна підписка\n\n"
                 "[TARGET] **Ваші можливості:**\n"
-                "   [OK] Доступ до групи\n"
-                "   [OK] Discord сервер\n"
-                "   [OK] Підтримка 24/7\n\n"
+                "   [✅] Доступ до групи\n"
+                "   [✅] Discord сервер\n"
+                "   [✅] Підтримка 24/7\n\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             )
             await message.answer(cabinet_text, parse_mode="Markdown")
@@ -163,12 +163,12 @@ async def personal_cabinet(message: Message, state: FSMContext):
                 f"🆔 **ID:** {message.from_user.id}\n"
                 f"❌ **Статус:** Немає активної підписки\n\n"
                 "[INFO] **Оформити підписку:**\n"
-                "   [PAYMENT] Натисніть кнопку \"Оплата\"\n\n"
+                "   [💳] Натисніть кнопку \"Оплата\"\n\n"
                 "[TARGET] **Переваги підписки:**\n"
-                "   [OK] Доступ до закритої групи\n"
-                "   [OK] Discord сервер\n"
-                "   [OK] Підтримка 24/7\n"
-                "   [OK] Ексклюзивний контент\n\n"
+                "   [✅] Доступ до закритої групи\n"
+                "   [✅] Discord сервер\n"
+                "   [✅] Підтримка 24/7\n"
+                "   [✅] Ексклюзивний контент\n\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             )
             await message.answer(cabinet_text, reply_markup=kb.keyboard_main, parse_mode="Markdown")
@@ -215,7 +215,7 @@ async def handle_payment_plan(callback: CallbackQuery, state: FSMContext):
             f"💰 **Вартість:** ${selected_plan['cost']}\n"
             f"⏰ **Тривалість:** {selected_plan['days']} днів\n\n"
             "🔸 **Оберіть спосіб оплати:**\n"
-            "   [PAYMENT] Картка\n"
+            "   [💳] Картка\n"
             "   🪙 USDT криптовалюта\n\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )

@@ -1,5 +1,5 @@
 """
-[PAYMENT] Yamato Payment Bot
+[💳] Yamato Payment Bot
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Платіжний бот для обробки оплат та підписок
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -40,7 +40,7 @@ async def keep_alive(bot: Bot):
             # Проверяем, что бот действительно отвечает
             try:
                 me = await asyncio.wait_for(bot.get_me(), timeout=5.0)
-                print(f"[PAYMENT]💓 Payment bot keep-alive OK: @{me.username} ({datetime.now().strftime('%H:%M:%S')})")
+                print(f"[💳]💓 Payment bot keep-alive OK: @{me.username} ({datetime.now().strftime('%H:%M:%S')})")
                 consecutive_failures = 0  # Сбрасываем счетчик при успехе
             except asyncio.TimeoutError:
                 consecutive_failures += 1
@@ -62,7 +62,7 @@ async def keep_alive(bot: Bot):
             break
 
 def signal_handler(signum, frame):
-    print(f"[PAYMENT] Payment bot received signal {signum}, initiating graceful shutdown...")
+    print(f"[💳] Payment bot received signal {signum}, initiating graceful shutdown...")
     shutdown_event.set()
 
 # Register signal handlers after imports
@@ -116,7 +116,7 @@ async def main():
     """Initialize and run the payment bot"""
     
     logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-    logger.info("[PAYMENT] Yamato Payment Bot Starting...")
+    logger.info("[💳] Yamato Payment Bot Starting...")
     logger.info(f"⏰ Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
     
@@ -287,7 +287,7 @@ async def main():
         try:
             # Запускаем keep-alive в фоне
             keep_alive_task = asyncio.create_task(keep_alive(bot))
-            logger.info("[PAYMENT]💓 Payment keep-alive task started")
+            logger.info("[💳]💓 Payment keep-alive task started")
             
             # Start polling with restart capability
             await start_polling_with_restart()

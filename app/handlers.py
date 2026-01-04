@@ -159,6 +159,20 @@ async def main_pay(message:Message, state:FSMContext):
     await message.answer("Виберіть та оплатіть тарифний план:", 
                          reply_markup= await kf.keyb_pay())
 
+@router.message(F.text=="💬 Підтримка")
+async def main_support(message:Message, state:FSMContext):
+    await state.clear()
+    support_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✍️ Написати менеджеру", url="https://t.me/OlezhaCrypto")]
+    ])
+    await message.answer(
+        "💬 <b>ПІДТРИМКА</b>\n\n"
+        "Виникли питання чи потрібна допомога?\n"
+        "Наш менеджер завжди на зв'язку! 👇",
+        reply_markup=support_keyboard,
+        parse_mode="HTML"
+    )
+
 @router.message(F.text=="⭐ Особистий кабінет")
 async def main_subs(message:Message, state:FSMContext):
     await state.clear()
@@ -522,7 +536,7 @@ async def def_admin_setid(message:Message, state: FSMContext):
         # Validate input format
         if ":" not in message.text:
             await message.answer(
-                "[ERROR] Неправильний формат!\n"
+                "❌ Неправильний формат!\n"
                 "Використовуйте: promo_code:tg_id\n"
                 "Приклад: SALE2024:123456789"
             )
@@ -556,7 +570,7 @@ async def def_admin_setid(message:Message, state: FSMContext):
 async def admin_reginfluencer(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     result = await rq.get_all_influencers()
-    text1 = "[OK] ID : Promo \n"
+    text1 = "[✅] ID : Promo \n"
     if result:
         for x in result:
             text1 += f"👤{x.tg_id}\t:\t{x.promo_code}\n"
@@ -684,17 +698,17 @@ async def paymethod_crypto(callback: CallbackQuery, state: FSMContext):
     value = cost_tail(x["cost"])
     
     text1 = (
-        "[PAYMENT] <b>Оплата USDT (TRC20)</b>\n\n"
+        "💳 <b>Оплата USDT (TRC20)</b>\n\n"
         "📍 <b>Адреса гаманця:</b>\n"
         f"<code>{WALLET}</code>\n\n"
-        "[MONEY] <b>Сума до оплати:</b>\n"
+        "💰 <b>Сума до оплати:</b>\n"
         f"<b>{value[0]}</b> USDT\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        "[WARNING] <b>ВАЖЛИВО!</b>\n"
+        "⚠️ <b>ВАЖЛИВО!</b>\n"
         "• Обов'язково використовуйте мережу <b>TRC20</b>\n"
         "• Вказуйте суму <b>точно до 3-го знаку</b>\n"
         "• Від точності суми залежить успішність платежу\n\n"
-        "[OK] Після відправки очікуйте підтвердження протягом кількох хвилин"
+        "✅ Після відправки очікуйте підтвердження протягом кількох хвилин"
     )
     
     await state.update_data(amount = value)
@@ -752,12 +766,12 @@ async def paymethod_cryptoinfo(callback: CallbackQuery, state: FSMContext):
         "2️⃣ Ви отримуєте точну суму з копійками\n"
         "3️⃣ Робите переказ USDT в мережі <b>TRC20</b>\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        "[WARNING] <b>ДУЖЕ ВАЖЛИВО!</b>\n\n"
+        "⚠️ <b>ДУЖЕ ВАЖЛИВО!</b>\n\n"
         "🔑 <b>Копійки — це ваш унікальний ID!</b>\n"
         "Саме за ними система визначає вашу оплату.\n\n"
-        "[OK] Вказуйте суму <b>точно до третього знаку</b>\n"
-        "[OK] Перевіряйте кожну цифру перед відправкою\n"
-        "[OK] Використовуйте тільки мережу TRC20\n\n"
+        "✅ Вказуйте суму <b>точно до третього знаку</b>\n"
+        "✅ Перевіряйте кожну цифру перед відправкою\n"
+        "✅ Використовуйте тільки мережу TRC20\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "💬 <b>Підтримка:</b> @OlezhaCrypto\n"
         "Зв'яжіться, якщо виникли питання!"

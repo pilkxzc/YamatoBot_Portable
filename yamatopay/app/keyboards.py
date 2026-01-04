@@ -7,7 +7,8 @@ keyboard_main = ReplyKeyboardMarkup(
     one_time_keyboard=False,
     keyboard=[
     [KeyboardButton(text="💳 Оплата")],
-    [KeyboardButton(text="⭐ Особистий кабінет")]
+    [KeyboardButton(text="⭐ Особистий кабінет")],
+    [KeyboardButton(text="💬 Підтримка")]
     ],
         resize_keyboard=True,
         input_field_placeholder="Оберіть дію"

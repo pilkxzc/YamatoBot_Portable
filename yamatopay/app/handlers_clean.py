@@ -96,7 +96,7 @@ async def cmd_start(message: Message, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "[TARGET] **Yamato Payment Bot**\n\n"
         "🔹 Оберіть дію з меню нижче:\n"
-        "   [PAYMENT] **Оплата** - придбати підписку\n"
+        "   [💳] **Оплата** - придбати підписку\n"
         "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
         "✨ **Після оплати ви отримаєте:**\n"
         "   [OK] Доступ до закритої Telegram групи\n"
@@ -128,7 +128,7 @@ async def cmd_start(message: Message, state: FSMContext):
     
     logger.info(f"Successfully sent welcome message to {message.from_user.id}")
 
-@router.message(F.text == "[PAYMENT] Оплата")
+@router.message(F.text == "[💳] Оплата")
 @timeout_handler(25)
 async def main_pay(message: Message, state: FSMContext):
     logger.info(f"User {message.from_user.id} clicked payment button")
@@ -136,7 +136,7 @@ async def main_pay(message: Message, state: FSMContext):
     # Відразу відправляємо текст про тарифи
     payment_text = (
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "[PAYMENT] **ТАРИФНІ ПЛАНИ**\n"
+        "[💳] **ТАРИФНІ ПЛАНИ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "📌 Оберіть підходящий тариф нижче:\n\n"
         "[MONEY] Всі тарифи включають:\n"
@@ -172,6 +172,21 @@ async def main_pay(message: Message, state: FSMContext):
     
     # Запускаємо завантаження в фоні
     asyncio.create_task(load_keyboard_async())
+
+@router.message(F.text == "💬 Підтримка")
+@timeout_handler(10)
+async def main_support(message: Message, state: FSMContext):
+    await state.clear()
+    support_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✍️ Написати менеджеру", url="https://t.me/OlezhaCrypto")]
+    ])
+    await message.answer(
+        "💬 <b>ПІДТРИМКА</b>\n\n"
+        "Виникли питання чи потрібна допомога?\n"
+        "Наш менеджер завжди на зв'язку! 👇",
+        reply_markup=support_keyboard,
+        parse_mode="HTML"
+    )
 
 @router.message(F.text == "⭐ Особистий кабінет")
 @timeout_handler(20)
@@ -254,7 +269,7 @@ async def main_subs(message: Message, state: FSMContext):
                                         "[INFO] **Рекомендація:**\n"
                                         "   Продовжте підписку заздалегідь,\n"
                                         "   щоб не втратити доступ!\n\n"
-                                        "   👉 Натисніть '[PAYMENT] Оплата'"
+                                        "   👉 Натисніть '[💳] Оплата'"
                                     )
                                 else:
                                     subscription_info += (
@@ -450,11 +465,11 @@ async def handle_promo(message: Message, state: FSMContext):
     
     # Відразу показуємо способи оплати
     payment_method = (
-        "\n[PAYMENT] **ОБЕРІТЬ СПОСІБ ОПЛАТИ**\n"
+        "\n[💳] **ОБЕРІТЬ СПОСІБ ОПЛАТИ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "🔹 **Доступні методи:**\n"
         "   💵 Криптовалюта (USDT TRC20)\n"
-        "   [PAYMENT] Банківська карта\n\n"
+        "   [💳] Банківська карта\n\n"
         "👇 Оберіть зручний варіант:"
     )
     await message.answer(payment_method, parse_mode='Markdown', reply_markup=kb.keyboard_payselect)
@@ -528,7 +543,7 @@ async def pay_cash(callback: CallbackQuery, state: FSMContext):
 
             payment_card_text = (
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                "[PAYMENT] **ОПЛАТА КАРТКОЮ**\n"
+                "[💳] **ОПЛАТА КАРТКОЮ**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                 f"💵 **Сума до оплати:** ${price}\n\n"
                 "🔹 Натисніть кнопку нижче\n"

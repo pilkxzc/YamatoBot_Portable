@@ -24,7 +24,7 @@ from console_fix import setup_stable_console
 try:
     from database.full_sync import full_sync
     FULL_SYNC_AVAILABLE = True
-    logging.info("[OK] Full database sync module loaded")
+    logging.info("[✅] Full database sync module loaded")
 except ImportError as e:
     FULL_SYNC_AVAILABLE = False
     logging.warning(f"[WARNING] Full database sync not available: {e}")
@@ -83,7 +83,7 @@ async def main():
     try:
         test_bot = Bot(token=TTOKEN)
         me = await test_bot.get_me()
-        print(f"[OK] Bot @{me.username} (ID: {me.id}) token verified")
+        print(f"[✅] Bot @{me.username} (ID: {me.id}) token verified")
         await test_bot.session.close()
     except Exception as e:
         print(f"[ERROR] Bot token test failed: {e}")
@@ -135,7 +135,7 @@ async def main():
     # Restore funnel progress
     logging.info("[SYNC] Відновлення прогресу воронки...")
     await restore_funnel_on_startup(bot)
-    logging.info("[OK] Прогрес воронки відновлено")
+    logging.info("[✅] Прогрес воронки відновлено")
     
     # Initialize payment systems
     payment_listener = PaymentListener(bot)
@@ -194,7 +194,7 @@ async def main():
         health_task = asyncio.create_task(periodic_health_check())
         
         # Start polling with enhanced error handling
-        logging.info("[OK] Telegram bot ready to receive messages")
+        logging.info("[✅] Telegram bot ready to receive messages")
         
         polling_task = None
         keep_alive_task = None

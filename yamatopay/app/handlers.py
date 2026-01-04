@@ -84,7 +84,7 @@ async def cmd_start(message: Message, state: FSMContext):
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             "[TARGET] **Yamato Payment Bot**\n\n"
             "🔹 Оберіть дію з меню нижче:\n"
-            "   [PAYMENT] **Оплата** - придбати підписку\n"
+            "   [💳] **Оплата** - придбати підписку\n"
             "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
             "✨ **Після оплати ви отримаєте:**\n"
             "   [OK] Доступ до закритої Telegram групи\n"
@@ -110,7 +110,7 @@ async def cmd_start(message: Message, state: FSMContext):
             logger.error(f"🚀 Failed to send error message: {e2}")
 
 # Простий хендлер для кнопки оплати
-@router.message(F.text == "[PAYMENT] Оплата")
+@router.message(F.text == "[💳] Оплата")
 async def simple_payment(message: Message):
     logger.error(f"КНОПКА ОПЛАТИ: {message.from_user.id}")
     await message.answer("💳 Ви натиснули кнопку оплати!")
@@ -129,7 +129,7 @@ async def main_pay(message:Message, state:FSMContext):
         await state.clear()
         payment_text = (
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            "[PAYMENT] **ТАРИФНІ ПЛАНИ**\n"
+            "[💳] **ТАРИФНІ ПЛАНИ**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             "📌 Оберіть підходящий тариф нижче:\n\n"
             "[MONEY] Всі тарифи включають:\n"
@@ -229,7 +229,7 @@ async def main_subs(message:Message, state:FSMContext):
                             "[INFO] **Рекомендація:**\n"
                             "   Продовжте підписку заздалегідь,\n"
                             "   щоб не втратити доступ!\n\n"
-                            "   👉 Натисніть '[PAYMENT] Оплата'"
+                            "   👉 Натисніть '[💳] Оплата'"
                         )
                     else:
                         subscription_info += (
@@ -408,7 +408,7 @@ async def handle_any_message(message: Message, state: FSMContext):
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                 "[TARGET] **Yamato Payment Bot**\n\n"
                 "🔹 Оберіть дію з меню нижче:\n"
-                "   [PAYMENT] **Оплата** - придбати підписку\n"
+                "   [💳] **Оплата** - придбати підписку\n"
                 "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
                 "✨ **Після оплати ви отримаєте:**\n"
                 "   [OK] Доступ до закритої Telegram групи\n"
@@ -438,7 +438,7 @@ async def handle_any_message(message: Message, state: FSMContext):
                 "❓ **ДОВІДКА**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                 "🔹 Використовуйте кнопки меню:\n"
-                "   [PAYMENT] **Оплата** - для покупки підписки\n"
+                "   [💳] **Оплата** - для покупки підписки\n"
                 "   ⭐ **Особистий кабінет** - для перевірки статусу\n\n"
                 "📞 **Потрібна допомога?**\n"
                 "   Напишіть @OlezhaCrypto\n"
@@ -873,11 +873,11 @@ async def enter_promo(message:Message, state: FSMContext):
     await message.answer(promo_saved, parse_mode="Markdown")
         
     payment_method = (
-        "\n[PAYMENT] **ОБЕРІТЬ СПОСІБ ОПЛАТИ**\n"
+        "\n[💳] **ОБЕРІТЬ СПОСІБ ОПЛАТИ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "🔹 **Доступні методи:**\n"
         "   💵 Криптовалюта (USDT TRC20)\n"
-        "   [PAYMENT] Банківська карта\n\n"
+        "   [💳] Банківська карта\n\n"
         "👇 Оберіть зручний варіант:"
     )
     await message.answer(payment_method, parse_mode='Markdown', reply_markup=kb.keyboard_payselect)
@@ -950,7 +950,7 @@ async def paymethod_cash(callback: CallbackQuery, state: FSMContext):
 
         payment_card_text = (
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            "[PAYMENT] **ОПЛАТА КАРТКОЮ**\n"
+            "[💳] **ОПЛАТА КАРТКОЮ**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             f"💵 **Сума до оплати:** ${price}\n\n"
             "🔹 Натисніть кнопку нижче\n"

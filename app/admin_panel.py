@@ -1070,7 +1070,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         from aiogram.types import FSInputFile, URLInputFile
         from pathlib import Path
         
-        MEMES_DIR = Path(__file__).parent.parent / "boronkabotTELEGRAM-main" / "memes"
+        MEMES_DIR = Path(__file__).parent.parent / "memes"
         WELCOME_MEME = MEMES_DIR / "welcome_to_crypto.jpg"
         TUTORIAL_COVER = MEMES_DIR / "tutorial_cover.jpg"
         
@@ -1109,9 +1109,9 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
                 "Для тебе підготував короткий туторіал із <b>реально корисною інфою</b> — без води, без фігні, все як ти любиш 💪\n\n"
                 "Хочеш розібратись, як зібрати свій крипто-портфель і <b>не злити</b> депозит після першої червоної свічки?\n\n"
                 "Тут усе по-людському:\n"
-                "[OK] <b>10 хвилин чистої альфи</b>\n"
-                "[OK] Нічого зайвого\n"
-                "[OK] Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
+                "[✅] <b>10 хвилин чистої альфи</b>\n"
+                "[✅] Нічого зайвого\n"
+                "[✅] Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
                 "Давай туторіал 👇"
             )
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
