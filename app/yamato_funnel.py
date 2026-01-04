@@ -19,6 +19,28 @@ from database.funnel_storage import FunnelStorage
 
 logger = logging.getLogger(__name__)
 
+# ==================== HELPER FUNCTIONS ====================
+
+def handle_telegram_error(e: Exception, user_id: int, context: str = "") -> None:
+    """
+    Обробка помилок Telegram API
+    Не логує ERROR для звичайних ситуацій (заблокований бот, не запущений)
+    """
+    error_msg = str(e).lower()
+    
+    if "chat not found" in error_msg:
+        logger.warning(f"⚠️ [{context}] Користувач {user_id} не запустив бота")
+    elif "bot was blocked" in error_msg or "blocked by user" in error_msg:
+        logger.warning(f"⚠️ [{context}] Користувач {user_id} заблокував бота")
+    elif "user is deactivated" in error_msg:
+        logger.warning(f"⚠️ [{context}] Акаунт {user_id} деактивований")
+    elif "forbidden" in error_msg:
+        logger.warning(f"⚠️ [{context}] Немає доступу до {user_id}")
+    else:
+        logger.error(f"❌ [{context}] Помилка для {user_id}: {e}")
+
+# ==================== END HELPER ====================
+
 # Роутер для воронки Yamato
 yamato_router = Router()
 
@@ -353,7 +375,7 @@ async def _start_fresh_funnel(message: Message, state: FSMContext):
             )
             logger.info(f"[OK] YAMATO БЛОК 1 (text fallback) відправлено користувачу {user_id}")
         except Exception as e2:
-            logger.error(f"[ERROR] Помилка відправки БЛОК 1 текстом для {user_id}: {e2}")
+            handle_telegram_error(e2, user_id, "БЛОК 1 FALLBACK")
     
     await state.set_state(YamatoStates.start)
 
@@ -564,7 +586,7 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
                 parse_mode="HTML",
             )
         except Exception as e2:
-            logger.error(f"[ERROR] Помилка БЛОК 2 (text fallback): {e2}")
+            handle_telegram_error(e2, 0, "БЛОК 2 FALLBACK")
 
     user["block2_sent"] = True
     await state.set_state(YamatoStates.tutorial_sent)
@@ -1147,7 +1169,7 @@ async def send_onboarding(bot, tg_id: int, notion_link: str = "https://notion.so
         )
         logger.info(f"[OK] YAMATO Онбординг (Блок 9) відправлено користувачу {tg_id}")
     except Exception as e:
-        logger.error(f"[ERROR] Помилка відправки онбордингу для {tg_id}: {e}")
+        handle_telegram_error(e, tg_id, "ОНБОРДИНГ БЛОК 9")
 
 
 # ==================== ВІДНОВЛЕННЯ ПРОГРЕСУ ПІСЛЯ ПЕРЕЗАПУСКУ ====================
@@ -1195,7 +1217,7 @@ async def restore_funnel_on_startup(bot):
                     await _send_missed_block(bot, user_id, block_key)
                     await FunnelStorage.mark_block_sent(user_id, block_key)
                 except Exception as e:
-                    logger.error(f"[ERROR] Помилка відправки пропущеного блоку {block_key} для {user_id}: {e}")
+                    handle_telegram_error(e, user_id, f"ВІДНОВЛЕННЯ {block_key.upper()}")
         
         # 3. Перепланувати майбутні блоки (якщо потрібно)
         # TODO: додати логіку перепланування залежно від стану користувача
