@@ -28,14 +28,37 @@ import os
 # Global shutdown event - AFTER asyncio import
 shutdown_event = asyncio.Event()
 
-async def keep_alive():
-    """Поддерживает бота активным"""
+async def keep_alive(bot: Bot):
+    """Поддерживает бота активным и проверяет его статус"""
+    consecutive_failures = 0
+    max_failures = 3
+    
     while not shutdown_event.is_set():
         try:
             await asyncio.sleep(30)  # Каждые 30 секунд
-            print(f"💳💓 Payment keep-alive: {datetime.now().strftime('%H:%M:%S')}")
+            
+            # Проверяем, что бот действительно отвечает
+            try:
+                me = await asyncio.wait_for(bot.get_me(), timeout=5.0)
+                print(f"💳💓 Payment bot keep-alive OK: @{me.username} ({datetime.now().strftime('%H:%M:%S')})")
+                consecutive_failures = 0  # Сбрасываем счетчик при успехе
+            except asyncio.TimeoutError:
+                consecutive_failures += 1
+                print(f"⚠️ Payment bot keep-alive timeout ({consecutive_failures}/{max_failures})")
+                if consecutive_failures >= max_failures:
+                    print(f"❌ Payment bot не отвечает {max_failures} раз подряд!")
+                    break
+            except Exception as check_error:
+                consecutive_failures += 1
+                print(f"⚠️ Payment bot keep-alive check error ({consecutive_failures}/{max_failures}): {check_error}")
+                if consecutive_failures >= max_failures:
+                    break
+                    
+        except asyncio.CancelledError:
+            print("🛑 Payment bot keep-alive cancelled")
+            break
         except Exception as e:
-            print(f"❌ Payment keep-alive error: {e}")
+            print(f"❌ Payment bot keep-alive error: {e}")
             break
 
 def signal_handler(signum, frame):
@@ -263,7 +286,7 @@ async def main():
         
         try:
             # Запускаем keep-alive в фоне
-            keep_alive_task = asyncio.create_task(keep_alive())
+            keep_alive_task = asyncio.create_task(keep_alive(bot))
             logger.info("💳💓 Payment keep-alive task started")
             
             # Start polling with restart capability

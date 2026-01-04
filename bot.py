@@ -23,14 +23,37 @@ from console_fix import setup_stable_console
 load_dotenv()
 TTOKEN = os.getenv("ttoken")
 
-async def keep_alive():
-    """Поддерживает бота активным"""
+async def keep_alive(bot: Bot):
+    """Поддерживает бота активным и проверяет его статус"""
+    consecutive_failures = 0
+    max_failures = 3
+    
     while True:
         try:
             await asyncio.sleep(30)  # Каждые 30 секунд
-            print(f"💓 Keep-alive: {datetime.now().strftime('%H:%M:%S')}")
+            
+            # Проверяем, что бот действительно отвечает
+            try:
+                me = await asyncio.wait_for(bot.get_me(), timeout=5.0)
+                print(f"💓 Main bot keep-alive OK: @{me.username} ({datetime.now().strftime('%H:%M:%S')})")
+                consecutive_failures = 0  # Сбрасываем счетчик при успехе
+            except asyncio.TimeoutError:
+                consecutive_failures += 1
+                print(f"⚠️ Main bot keep-alive timeout ({consecutive_failures}/{max_failures})")
+                if consecutive_failures >= max_failures:
+                    print(f"❌ Main bot не отвечает {max_failures} раз подряд!")
+                    break
+            except Exception as check_error:
+                consecutive_failures += 1
+                print(f"⚠️ Main bot keep-alive check error ({consecutive_failures}/{max_failures}): {check_error}")
+                if consecutive_failures >= max_failures:
+                    break
+                    
+        except asyncio.CancelledError:
+            print("🛑 Main bot keep-alive cancelled")
+            break
         except Exception as e:
-            print(f"❌ Keep-alive error: {e}")
+            print(f"❌ Main bot keep-alive error: {e}")
             break
 
 
@@ -209,8 +232,8 @@ async def main():
         
         try:
             # Запускаем keep-alive в фоне
-            keep_alive_task = asyncio.create_task(keep_alive())
-            print("💓 Keep-alive task started")
+            keep_alive_task = asyncio.create_task(keep_alive(bot))
+            print("💓 Main bot keep-alive task started")
             
             # Start polling with restart capability
             await start_polling_with_restart()
