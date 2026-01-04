@@ -237,6 +237,42 @@ async def add_userpayes(tg_id:int, price_plan:float, day_plan:int, tg_link:str, 
                 logging.info(f"✅ Оновлено підписку для {tg_id} на {day_plan} днів")
             
             await session.commit()
+            
+            # 🔄 АВТОМАТИЧНА СИНХРОНІЗАЦІЯ В SUPABASE
+            try:
+                from database.supabase_client import supabase_client
+                
+                # Синхронізуємо користувача
+                user_data = {
+                    'tg_id': tg_id,
+                    'user_name': user_record.user_name if user_record else 'Unknown',
+                    'name': user_record.user_name if user_record else 'Unknown',
+                    'date_reg': user_record.date_reg.isoformat() if user_record and user_record.date_reg else datetime.now().isoformat(),
+                    'created_at': user_record.date_reg.isoformat() if user_record and user_record.date_reg else datetime.now().isoformat(),
+                    'updated_at': datetime.now().isoformat()
+                }
+                await supabase_client.upsert_user(user_data)
+                
+                # Синхронізуємо підписку
+                sub_data = {
+                    'user_id': tg_id,
+                    'plan_type': 'standard',
+                    'start_date': now1.isoformat(),
+                    'end_date': expiration.isoformat(),
+                    'price_plan': float(price_plan),
+                    'tg_link': tg_link,
+                    'disc_link': disc_link,
+                    'date_notif1': notif_x[0].isoformat(),
+                    'date_notif2': notif_x[1].isoformat(),
+                    'date_notif3': notif_x[2].isoformat(),
+                    'is_active': True,
+                    'updated_at': datetime.now().isoformat()
+                }
+                await supabase_client.upsert_subscription(sub_data)
+                logging.info(f"✅ Підписку {tg_id} синхронізовано в Supabase")
+            except Exception as sync_error:
+                logging.warning(f"⚠️ Не вдалося синхронізувати в Supabase: {sync_error}")
+            
             return True
         except Exception as e:
             logging.error(f"user to pay -  but {e}")

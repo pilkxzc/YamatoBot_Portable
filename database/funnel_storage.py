@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Optional, Dict, Any
 from sqlalchemy import select, update, delete
 from database.models import async_session, FunnelProgress, ScheduledBlock
+from database.supabase_client import supabase_client
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +53,14 @@ class FunnelStorage:
                 
                 await session.commit()
                 logger.debug(f"[OK] Збережено прогрес для {tg_id}: stage={stage}")
+                
+                # 🔄 АВТОМАТИЧНА СИНХРОНІЗАЦІЯ В SUPABASE
+                try:
+                    await supabase_client.save_funnel_progress(tg_id, stage, data)
+                    logger.debug(f"✅ Прогрес {tg_id} синхронізовано в Supabase")
+                except Exception as sync_error:
+                    logger.warning(f"⚠️ Не вдалося синхронізувати прогрес в Supabase: {sync_error}")
+                    
         except Exception as e:
             logger.error(f"[ERROR] Помилка збереження прогресу {tg_id}: {e}")
     

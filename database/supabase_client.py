@@ -190,12 +190,44 @@ class SupabaseClient:
                 'updated_at': datetime.utcnow().isoformat()
             }
             result = await asyncio.to_thread(
-                self.client.table('funnel_progress').upsert(funnel_data).execute
+                self.client.table('funnel_progress').upsert(funnel_data, on_conflict='tg_id').execute
             )
             logger.debug(f"[OK] Funnel progress saved for {tg_id}")
             return True
         except Exception as e:
             logger.error(f"[ERROR] Failed to save funnel progress: {e}")
+            return False
+    
+    # ═══════════════════════════════════════════════════════════
+    # [INFLUENCER] INFLUENCER OPERATIONS
+    # ═══════════════════════════════════════════════════════════
+    
+    async def upsert_influencer(self, influencer_data: Dict[str, Any]) -> bool:
+        """Додати або оновити інфлюенсера"""
+        if not self.is_available():
+            return False
+        try:
+            result = await asyncio.to_thread(
+                self.client.table('influencers').upsert(influencer_data, on_conflict='tg_id').execute
+            )
+            logger.debug(f"[OK] Influencer {influencer_data.get('tg_id')} synced")
+            return True
+        except Exception as e:
+            logger.error(f"[ERROR] Failed to upsert influencer: {e}")
+            return False
+    
+    async def upsert_influencer_id(self, influencer_id_data: Dict[str, Any]) -> bool:
+        """Додати або оновити зв'язок користувача з промокодом"""
+        if not self.is_available():
+            return False
+        try:
+            result = await asyncio.to_thread(
+                self.client.table('influencer_ids').upsert(influencer_id_data, on_conflict='tg_id').execute
+            )
+            logger.debug(f"[OK] Influencer ID {influencer_id_data.get('tg_id')} synced")
+            return True
+        except Exception as e:
+            logger.error(f"[ERROR] Failed to upsert influencer ID: {e}")
             return False
     
     async def load_funnel_progress(self, tg_id: int) -> Optional[Dict[str, Any]]:

@@ -11,6 +11,7 @@
 import asyncio
 import logging
 import sqlite3
+import json
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from pathlib import Path
@@ -18,7 +19,11 @@ from sqlalchemy import select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 
 # Імпорт моделей головної БД
-from database.models import async_session as main_session, User, UserPayed, UserOrder
+from database.models import (
+    async_session as main_session, 
+    User, UserPayed, UserOrder,
+    FunnelProgress, Influencer, InfluencersID
+)
 from database.supabase_client import supabase_client
 
 logger = logging.getLogger(__name__)
@@ -378,6 +383,111 @@ class FullDatabaseSync:
                 
         except Exception as e:
             logger.error(f"❌ Помилка синхронізації Main → Supabase (orders): {e}")
+            return 0
+    
+    async def sync_main_to_supabase_funnels(self) -> int:
+        """
+        Синхронізація прогресу воронок з головної БД в Supabase
+        db.sqlite3 → Supabase (funnel_progress)
+        """
+        try:
+            async with main_session() as session:
+                result = await session.execute(select(FunnelProgress))
+                funnels = result.scalars().all()
+                
+                if not funnels:
+                    logger.debug("ℹ️ Немає прогресу воронок для синхронізації")
+                    return 0
+                
+                synced_count = 0
+                for funnel in funnels:
+                    # ПЕРЕВІРКА: чи існує користувач спочатку
+                    user_exists = await session.scalar(
+                        select(User).where(User.tg_id == funnel.tg_id)
+                    )
+                    
+                    if not user_exists:
+                        # Створюємо користувача якщо його немає
+                        new_user = User(
+                            tg_id=funnel.tg_id,
+                            user_name="Unknown",
+                            date_reg=datetime.utcnow()
+                        )
+                        session.add(new_user)
+                        await session.flush()
+                        logger.info(f"✅ Створено користувача {funnel.tg_id} для воронки")
+                        
+                        # Синхронізуємо в Supabase
+                        user_data = {
+                            'tg_id': funnel.tg_id,
+                            'user_name': 'Unknown',
+                            'name': 'Unknown',
+                            'date_reg': datetime.utcnow().isoformat(),
+                            'created_at': datetime.utcnow().isoformat(),
+                            'updated_at': datetime.utcnow().isoformat()
+                        }
+                        await supabase_client.upsert_user(user_data)
+                    
+                    # Тепер синхронізуємо воронку
+                    try:
+                        data_dict = json.loads(funnel.data) if funnel.data else {}
+                        if await supabase_client.save_funnel_progress(funnel.tg_id, funnel.stage, data_dict):
+                            synced_count += 1
+                    except json.JSONDecodeError:
+                        logger.error(f"❌ Невалідний JSON для воронки {funnel.tg_id}")
+                
+                await session.commit()
+                logger.info(f"✅ Main → Supabase: {synced_count} воронок")
+                return synced_count
+                
+        except Exception as e:
+            logger.error(f"❌ Помилка синхронізації Main → Supabase (funnels): {e}")
+            return 0
+    
+    async def sync_main_to_supabase_influencers(self) -> int:
+        """
+        Синхронізація інфлюенсерів з головної БД в Supabase
+        db.sqlite3 → Supabase (influencers)
+        """
+        try:
+            async with main_session() as session:
+                # Синхронізуємо Influencer
+                result = await session.execute(select(Influencer))
+                influencers = result.scalars().all()
+                
+                # Синхронізуємо InfluencersID
+                result_ids = await session.execute(select(InfluencersID))
+                influencer_ids = result_ids.scalars().all()
+                
+                synced_count = 0
+                
+                # Синхронізація Influencer (основна таблиця)
+                for inf in influencers:
+                    inf_data = {
+                        'tg_id': inf.tg_id,
+                        'promo_code': inf.promo if hasattr(inf, 'promo') else None,
+                        'created_at': datetime.utcnow().isoformat()
+                    }
+                    
+                    if await supabase_client.upsert_influencer(inf_data):
+                        synced_count += 1
+                
+                # Синхронізація InfluencersID (зв'язок користувачів з промокодами)
+                for inf_id in influencer_ids:
+                    inf_id_data = {
+                        'tg_id': inf_id.tg_id,
+                        'promo_code': inf_id.promo_code if hasattr(inf_id, 'promo_code') else None,
+                        'created_at': datetime.utcnow().isoformat()
+                    }
+                    
+                    if await supabase_client.upsert_influencer_id(inf_id_data):
+                        synced_count += 1
+                
+                logger.info(f"✅ Main → Supabase: {synced_count} інфлюенсерів")
+                return synced_count
+                
+        except Exception as e:
+            logger.error(f"❌ Помилка синхронізації Main → Supabase (influencers): {e}")
             return 0
     
     async def sync_supabase_to_main(self) -> int:
