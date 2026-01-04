@@ -1257,26 +1257,35 @@ async def search_user_execute(message: Message, state: FSMContext):
     
     try:
         async with async_session() as session:
-            query_lower = query.lower()
+            # Check if query is numeric for tg_id search
+            try:
+                numeric_query = int(query)
+                has_numeric = True
+            except ValueError:
+                has_numeric = False
+                numeric_query = None
             
             # Пошук в таблиці users
-            stmt = select(User).where(
-                or_(
-                    User.user_name.ilike(f'%{query}%'),
-                    User.tg_id.cast(str).like(f'%{query}%')
-                )
-            )
+            conditions = []
+            if User.user_name is not None:
+                conditions.append(User.user_name.ilike(f'%{query}%'))
+            if has_numeric:
+                conditions.append(User.tg_id == numeric_query)
+            
+            stmt = select(User).where(or_(*conditions)) if conditions else select(User).limit(0)
             result = await session.execute(stmt)
             users = result.scalars().all()
             
             # Пошук в таблиці userorder (name, email)
-            stmt_order = select(UserOrder).where(
-                or_(
-                    UserOrder.name.ilike(f'%{query}%'),
-                    UserOrder.email.ilike(f'%{query}%'),
-                    UserOrder.tg_id.cast(str).like(f'%{query}%')
-                )
-            )
+            order_conditions = []
+            if UserOrder.name is not None:
+                order_conditions.append(UserOrder.name.ilike(f'%{query}%'))
+            if UserOrder.email is not None:
+                order_conditions.append(UserOrder.email.ilike(f'%{query}%'))
+            if has_numeric:
+                order_conditions.append(UserOrder.tg_id == numeric_query)
+            
+            stmt_order = select(UserOrder).where(or_(*order_conditions)) if order_conditions else select(UserOrder).limit(0)
             result_order = await session.execute(stmt_order)
             orders = result_order.scalars().all()
             
