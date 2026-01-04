@@ -531,8 +531,6 @@ async def admin_user_details(callback: CallbackQuery):
             InlineKeyboardButton(text="⬅️ До списку", callback_data=f"admin_users_list:{ref_page}")
         ]
     ])
-        ]
-    ])
     
     try:
         await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
@@ -849,19 +847,27 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
         # Build report
         if user_blocked:
             status_text = (
-                f"⚠️ <b>ДОСТУП ВИДАНО (З ПРОБЛЕМАМИ)</b>\n\n"
+                f"⚠️ <b>ДОСТУП ВИДАНО (ПОТРЕБУЄ РУЧНОЇ ДОСТАВКИ)</b>\n\n"
                 f"👤 Користувач: <code>{target_user_id}</code>\n"
                 f"📅 Днів: {days}\n"
-                f"✅ База даних: Оновлено\n\n"
+                f"📅 Діє до: {expiration.strftime('%d.%m.%Y')}\n\n"
                 
-                f"<b>❌ ДОСТАВКА НЕ ВДАЛАСЯ</b>\n"
-                f"ℹ️ Користувач заблокував бота або не розпочав чат't started chat\n\n"
+                f"✅ База даних: Оновлено\n"
+                f"✅ Discord invite: Створено\n\n"
                 
-                f"<b>👨‍💻 Надішліть вручну:</b>\n"
-                f"💬 {invite_link or 'N/A'}\n"
-                f"🎮 Перевірте Discord бота\n\n"
+                f"<b>❌ АВТОМАТИЧНА ДОСТАВКА НЕ ВДАЛАСЯ</b>\n"
+                f"ℹ️ Причина: Користувач не розпочав чат з ботом\n\n"
                 
-                f"ℹ️ Попросіть користувача надіслати /start боту"
+                f"<b>📱 ІНСТРУКЦІЯ ДЛЯ КОРИСТУВАЧА:</b>\n"
+                f"1️⃣ Відкрити бота @yamatospikerbot\n"
+                f"2️⃣ Натиснути кнопку START або надіслати /start\n"
+                f"3️⃣ Отримати всі посилання автоматично\n\n"
+                
+                f"<b>👨‍💻 АБО НАДІШЛІТЬ ВРУЧНУ:</b>\n"
+                f"💬 Telegram: {invite_link or 'створюється...'}\n"
+                f"🎮 Discord: очікує доставки ботом\n\n"
+                
+                f"ℹ️ <i>Discord посилання буде надіслано автоматично після /start</i>"
             )
         else:
             status_text = (
@@ -872,13 +878,13 @@ async def grant_access_execute(callback: CallbackQuery, state: FSMContext):
                 
                 f"<b>📊 Виконані дії:</b>\n"
                 f"✅ База даних оновлена\n"
-                f"{'[OK]' if onboarding_sent else '[ERROR]'} Onboarding sent\n"
-                f"{'[OK]' if telegram_invite_sent else '[ERROR]'} Telegram invite sent\n"
-                f"{'[OK]' if discord_requested else '[ERROR]'} Discord invite requested\n"
+                f"{'✅' if onboarding_sent else '⏳'} Onboarding: {'надіслано' if onboarding_sent else 'очікує'}\n"
+                f"{'✅' if telegram_invite_sent else '⏳'} Telegram invite: {'надіслано' if telegram_invite_sent else 'очікує'}\n"
+                f"{'✅' if discord_requested else '⏳'} Discord invite: {'створюється' if discord_requested else 'очікує'}\n"
             )
             
             if telegram_error:
-                status_text += f"\n[WARNING] Telegram: {telegram_error}"
+                status_text += f"\n⚠️ Telegram помилка: {telegram_error}"
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [

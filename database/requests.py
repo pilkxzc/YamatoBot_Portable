@@ -233,8 +233,11 @@ async def set_invite_discord(tg_id: int, disd_url:str):
             if user:
                 user.disc_link = disd_url
                 await session.commit()
+                return True
+            return False
         except Exception as e:
             logging.error(f"set_invite_discord {e}")
+            return False
 
 
 async def menu_subscribe(tg_id:int):

@@ -100,6 +100,56 @@ async def cmd_start(message: Message, state: FSMContext):
         await rq.set_user(tg_id=message.from_user.id, 
                           user_name=message.from_user.full_name, 
                           price_plan=199)
+    
+    # Перевірка: чи має користувач оплачену підписку без отриманих посилань
+    try:
+        data = await rq.menu_subscribe(user_id)
+        if data and data.get("type") == True:
+            tg_link = data["text"][0] if len(data["text"]) > 0 else None
+            disc_link = data["text"][1] if len(data["text"]) > 1 else None
+            
+            # Якщо є посилання, автоматично відправляємо
+            if tg_link or disc_link:
+                logger.info(f"📤 Автоматична відправка посилань користувачу {user_id} після /start")
+                
+                if tg_link:
+                    try:
+                        # Перевіряємо чи користувач в групі
+                        group_id = GROUP_IDS[0] if GROUP_IDS else None
+                        in_group = False
+                        if group_id:
+                            try:
+                                cm = await message.bot.get_chat_member(group_id, user_id)
+                                status_str = str(getattr(cm, "status", "")).lower()
+                                in_group = any(k in status_str for k in ["member", "administrator", "creator"]) and not any(k in status_str for k in ["left", "kicked"])
+                            except:
+                                pass
+                        
+                        if not in_group:
+                            await message.answer(
+                                f"💬 <b>Telegram група</b>\n\n"
+                                f"🔗 Ваше запрошення:\n{tg_link}\n\n"
+                                f"⚠️ Це посилання одноразове!",
+                                parse_mode="HTML"
+                            )
+                            logger.info(f"✅ Telegram посилання надіслано користувачу {user_id}")
+                    except Exception as e:
+                        logger.error(f"❌ Помилка відправки Telegram посилання: {e}")
+                
+                if disc_link:
+                    try:
+                        await message.answer(
+                            f"🎮 <b>Discord</b>\n\n"
+                            f"🔗 Ваше запрошення:\n{disc_link}\n\n"
+                            f"⚠️ Це посилання одноразове!",
+                            parse_mode="HTML"
+                        )
+                        logger.info(f"✅ Discord посилання надіслано користувачу {user_id}")
+                    except Exception as e:
+                        logger.error(f"❌ Помилка відправки Discord посилання: {e}")
+    except Exception as e:
+        logger.error(f"❌ Помилка перевірки підписки при /start: {e}")
+    
     # Якщо користувач НЕ в funnel_data — yamato_router обробить його першим
     # Тому тут нічого не робимо (цей хендлер просто не спрацює)
 
