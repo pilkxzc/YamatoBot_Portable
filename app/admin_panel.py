@@ -1768,13 +1768,44 @@ async def subscription_reminder_execute(callback: CallbackQuery):
                         f"❤️ Дякуємо, що з нами!"
                     )
                     
-                    await bot.send_message(
-                        chat_id=user_payed.tg_id,
-                        text=message_text,
-                        parse_mode="HTML"
-                    )
+                    # Спробуємо надіслати в основний бот (YAMATO)
+                    sent_success = False
+                    try:
+                        await bot.send_message(
+                            chat_id=user_payed.tg_id,
+                            text=message_text,
+                            parse_mode="HTML"
+                        )
+                        sent_success = True
+                    except Exception as e1:
+                        logger.warning(f"YAMATO бот не зміг надіслати {user_payed.tg_id}: {e1}")
+                        
+                        # Якщо не вдалося в YAMATO, пробуємо YamatoPAY
+                        try:
+                            import os
+                            from aiogram import Bot as PaymentBot
+                            payment_token = os.getenv("ttoken_payment")
+                            
+                            if payment_token:
+                                payment_bot = PaymentBot(token=payment_token)
+                                await payment_bot.send_message(
+                                    chat_id=user_payed.tg_id,
+                                    text=message_text,
+                                    parse_mode="HTML"
+                                )
+                                await payment_bot.session.close()
+                                sent_success = True
+                                logger.info(f"✅ YamatoPAY надіслав нагадування {user_payed.tg_id}")
+                            else:
+                                logger.warning("ttoken_payment не знайдено в .env")
+                        except Exception as e2:
+                            logger.warning(f"YamatoPAY бот не зміг надіслати {user_payed.tg_id}: {e2}")
                     
-                    success_count += 1
+                    if sent_success:
+                        success_count += 1
+                    else:
+                        fail_count += 1
+                    
                     await asyncio.sleep(0.05)  # Антиспам
                     
                 except Exception as e:
