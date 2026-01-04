@@ -72,6 +72,8 @@ class SupabaseClient:
     
     async def get_user(self, tg_id: int) -> Optional[Dict[str, Any]]:
         """Отримати користувача за Telegram ID"""
+        if not self.is_available():
+            return None
         try:
             result = await asyncio.to_thread(
                 lambda: self.client.table('users').select('*').eq('tg_id', tg_id).execute()
@@ -85,6 +87,8 @@ class SupabaseClient:
     
     async def get_all_users(self) -> List[Dict[str, Any]]:
         """Отримати всіх користувачів"""
+        if not self.is_available():
+            return []
         try:
             result = await asyncio.to_thread(
                 lambda: self.client.table('users').select('*').execute()
@@ -100,6 +104,8 @@ class SupabaseClient:
     
     async def upsert_subscription(self, subscription_data: Dict[str, Any]) -> bool:
         """Додати або оновити підписку"""
+        if not self.is_available():
+            return False
         try:
             result = await asyncio.to_thread(
                 self.client.table('subscriptions').upsert(subscription_data).execute
@@ -112,6 +118,8 @@ class SupabaseClient:
     
     async def get_user_subscription(self, user_id: int) -> Optional[Dict[str, Any]]:
         """Отримати підписку користувача"""
+        if not self.is_available():
+            return None
         try:
             result = await asyncio.to_thread(
                 lambda: self.client.table('subscriptions')
@@ -134,6 +142,8 @@ class SupabaseClient:
     
     async def save_funnel_progress(self, tg_id: int, stage: str, data: Dict[str, Any]) -> bool:
         """Зберегти прогрес воронки"""
+        if not self.is_available():
+            return False
         try:
             funnel_data = {
                 'tg_id': tg_id,
@@ -152,6 +162,8 @@ class SupabaseClient:
     
     async def load_funnel_progress(self, tg_id: int) -> Optional[Dict[str, Any]]:
         """Завантажити прогрес воронки"""
+        if not self.is_available():
+            return None
         try:
             result = await asyncio.to_thread(
                 lambda: self.client.table('funnel_progress')
@@ -172,6 +184,8 @@ class SupabaseClient:
     
     async def save_payment(self, payment_data: Dict[str, Any]) -> bool:
         """Зберегти платіж"""
+        if not self.is_available():
+            return False
         try:
             result = await asyncio.to_thread(
                 self.client.table('payments').insert(payment_data).execute
@@ -184,6 +198,8 @@ class SupabaseClient:
     
     async def get_user_payments(self, user_id: int) -> List[Dict[str, Any]]:
         """Отримати всі платежі користувача"""
+        if not self.is_available():
+            return []
         try:
             result = await asyncio.to_thread(
                 lambda: self.client.table('payments')
@@ -203,6 +219,9 @@ class SupabaseClient:
     
     async def health_check(self) -> bool:
         """Перевірка підключення до Supabase"""
+        if not self.is_available():
+            logger.debug("[SKIP] Supabase unavailable")
+            return False
         try:
             result = await asyncio.to_thread(
                 lambda: self.client.table('users').select('count').limit(1).execute()
