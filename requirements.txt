@@ -13,6 +13,11 @@ uvicorn==0.32.1
 # Database
 sqlalchemy==2.0.36
 
+# 🔥 Supabase Integration
+supabase==2.10.0
+postgrest==0.18.0
+psycopg2-binary==2.9.10
+
 # Redis for inter-service communication
 redis==5.2.1
 fakeredis

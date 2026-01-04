@@ -2,6 +2,7 @@
 🚀 YAMATO BOT ECOSYSTEM LAUNCHER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Універсальний запуск всієї екосистеми ботів
+З LIVE ЛОГАМИ та моніторингом
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
@@ -9,9 +10,12 @@ import subprocess
 import sys
 import os
 import time
+import threading
+import queue
 from pathlib import Path
 from datetime import datetime
 import json
+import re
 
 # Colorama для кольорового виводу
 try:
@@ -172,33 +176,155 @@ def show_menu():
 
 
 def run_main():
-    """Запускає main.py"""
+    """Запускає main.py з live логами"""
     print(f"\n{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}")
-    print(f"{Fore.GREEN}{Style.BRIGHT}🚀 ЗАПУСК ОСНОВНОГО РЕЖИМУ{Style.RESET_ALL}")
+    print(f"{Fore.GREEN}{Style.BRIGHT}🚀 ЗАПУСК ОСНОВНОГО РЕЖИМУ З LIVE ЛОГАМИ{Style.RESET_ALL}")
     print(f"{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}\n")
-    print(f"{Fore.CYAN}📍 Запускаються всі боти одночасно...{Style.RESET_ALL}\n")
+    print(f"{Fore.CYAN}📍 Запускаються всі боти одночасно...{Style.RESET_ALL}")
+    print(f"{Fore.YELLOW}💡 Натисніть Ctrl+C для зупинки{Style.RESET_ALL}\n")
+    print(f"{Fore.CYAN}{'─' * 70}{Style.RESET_ALL}\n")
     
     try:
-        subprocess.run([sys.executable, str(MAIN_PY)], cwd=str(REPO_ROOT))
+        # Запуск процесу з live output
+        process = subprocess.Popen(
+            [sys.executable, str(MAIN_PY)],
+            cwd=str(REPO_ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+            bufsize=1,
+            universal_newlines=True
+        )
+        
+        # Читання output в реальному часі з кольорами
+        for line in iter(process.stdout.readline, ''):
+            if not line:
+                break
+            
+            # Кольорове форматування
+            formatted_line = _format_log_line(line.rstrip())
+            print(formatted_line, flush=True)
+        
+        # Чекаємо завершення
+        process.wait()
+        
     except KeyboardInterrupt:
         print(f"\n{Fore.YELLOW}🛑 Зупинка через Ctrl+C...{Style.RESET_ALL}")
+        try:
+            process.terminate()
+            process.wait(timeout=10)
+        except:
+            process.kill()
     except Exception as e:
         print(f"\n{Fore.RED}❌ Помилка запуску: {e}{Style.RESET_ALL}")
 
 
 def run_supervisor():
-    """Запускає supervisor.py"""
+    """Запускає supervisor.py з live логами"""
     print(f"\n{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}")
-    print(f"{Fore.GREEN}{Style.BRIGHT}👁️  ЗАПУСК РЕЖИМУ СУПЕРВІЗОРА{Style.RESET_ALL}")
+    print(f"{Fore.GREEN}{Style.BRIGHT}👁️  ЗАПУСК РЕЖИМУ СУПЕРВІЗОРА З LIVE ЛОГАМИ{Style.RESET_ALL}")
     print(f"{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}\n")
-    print(f"{Fore.CYAN}📍 Моніторинг та автоматичний перезапуск кожні 6 годин...{Style.RESET_ALL}\n")
+    print(f"{Fore.CYAN}📍 Моніторинг та автоматичний перезапуск кожні 6 годин...{Style.RESET_ALL}")
+    print(f"{Fore.YELLOW}💡 Натисніть Ctrl+C для зупинки{Style.RESET_ALL}\n")
+    print(f"{Fore.CYAN}{'─' * 70}{Style.RESET_ALL}\n")
     
     try:
-        subprocess.run([sys.executable, str(SUPERVISOR_PY)], cwd=str(REPO_ROOT))
+        # Запуск процесу з live output
+        process = subprocess.Popen(
+            [sys.executable, str(SUPERVISOR_PY)],
+            cwd=str(REPO_ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+            bufsize=1,
+            universal_newlines=True
+        )
+        
+        # Читання output в реальному часі
+        for line in iter(process.stdout.readline, ''):
+            if not line:
+                break
+            
+            # Форматування (supervisor вже має кольори)
+            print(line.rstrip(), flush=True)
+        
+        # Чекаємо завершення
+        process.wait()
+        
     except KeyboardInterrupt:
         print(f"\n{Fore.YELLOW}🛑 Зупинка супервізора через Ctrl+C...{Style.RESET_ALL}")
+        try:
+            process.terminate()
+            process.wait(timeout=10)
+        except:
+            process.kill()
     except Exception as e:
         print(f"\n{Fore.RED}❌ Помилка запуску супервізора: {e}{Style.RESET_ALL}")
+
+
+def _format_log_line(line: str) -> str:
+    """Форматує рядок логу з кольорами"""
+    if not line:
+        return line
+    
+    # Видаляємо ANSI коди якщо вони вже є
+    ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+    line = ansi_escape.sub('', line)
+    
+    # Визначаємо тип повідомлення та застосовуємо кольори
+    line_lower = line.lower()
+    
+    # Критичні помилки
+    if 'error' in line_lower or 'critical' in line_lower or '❌' in line:
+        return f"{Fore.RED}{Style.BRIGHT}🚨 {line}{Style.RESET_ALL}"
+    
+    # Попередження
+    elif 'warning' in line_lower or 'warn' in line_lower or '⚠️' in line:
+        return f"{Fore.YELLOW}⚠️  {line}{Style.RESET_ALL}"
+    
+    # Успішні операції
+    elif any(marker in line for marker in ['✅', 'success', 'completed', 'ready']):
+        return f"{Fore.GREEN}✅ {line}{Style.RESET_ALL}"
+    
+    # Важлива інформація
+    elif any(marker in line for marker in ['🚀', '💳', '🤖', '📡', 'starting', 'bot']):
+        return f"{Fore.CYAN}{Style.BRIGHT}{line}{Style.RESET_ALL}"
+    
+    # Keep-alive статус
+    elif '💓' in line or 'keep-alive' in line_lower:
+        return f"{Fore.GREEN}{line}{Style.RESET_ALL}"
+    
+    # Синхронізація Supabase
+    elif 'supabase' in line_lower or 'sync' in line_lower:
+        return f"{Fore.MAGENTA}🔄 {line}{Style.RESET_ALL}"
+    
+    # Підключення/відключення
+    elif 'connect' in line_lower or 'disconnect' in line_lower:
+        return f"{Fore.BLUE}🔌 {line}{Style.RESET_ALL}"
+    
+    # Користувачі
+    elif 'user' in line_lower and ('joined' in line_lower or 'left' in line_lower):
+        return f"{Fore.CYAN}👤 {line}{Style.RESET_ALL}"
+    
+    # Платежі
+    elif 'payment' in line_lower or 'transaction' in line_lower:
+        return f"{Fore.YELLOW}💰 {line}{Style.RESET_ALL}"
+    
+    # DEBUG повідомлення
+    elif 'debug' in line_lower:
+        return f"{Fore.LIGHTBLACK_EX}🔍 {line}{Style.RESET_ALL}"
+    
+    # Звичайні INFO повідомлення
+    elif 'info' in line_lower:
+        return f"{Fore.WHITE}{line}{Style.RESET_ALL}"
+    
+    # Решта - без кольору
+    else:
+        return line
 
 
 def show_status():
@@ -250,6 +376,27 @@ def show_status():
                 print(f"   ✅ {name:<20} {masked}")
             else:
                 print(f"   ❌ {name:<20} НЕ НАЛАШТОВАНО")
+        
+        # Перевірка Supabase
+        print(f"\n{Fore.WHITE}🔗 Supabase:{Style.RESET_ALL}")
+        supabase_url = os.getenv('SUPABASE_URL')
+        supabase_key = os.getenv('SUPABASE_KEY')
+        supabase_sync = os.getenv('ENABLE_SUPABASE_SYNC', 'false').lower() == 'true'
+        
+        if supabase_url:
+            print(f"   ✅ URL: {supabase_url}")
+        else:
+            print(f"   ❌ URL: НЕ НАЛАШТОВАНО")
+        
+        if supabase_key:
+            masked_key = supabase_key[:15] + '...' + supabase_key[-10:]
+            print(f"   ✅ Key: {masked_key}")
+        else:
+            print(f"   ❌ Key: НЕ НАЛАШТОВАНО")
+        
+        status_icon = "✅" if supabase_sync else "❌"
+        status_text = "УВІМКНЕНО" if supabase_sync else "ВИМКНЕНО"
+        print(f"   {status_icon} Sync: {status_text}")
     
     # Читання status.json якщо є
     status_file = REPO_ROOT / 'status.json'

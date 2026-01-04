@@ -19,6 +19,16 @@ from app.listener import PaymentListener
 from app.asheduler import UserExpirationScheduler, UserNotification
 from app.trackerusdt import PaymentTrackerUSDT
 from console_fix import setup_stable_console
+
+# 🔥 Supabase Integration
+try:
+    from database.sync_to_supabase import supabase_sync
+    SUPABASE_AVAILABLE = True
+    logging.info("✅ Supabase sync module loaded")
+except ImportError as e:
+    SUPABASE_AVAILABLE = False
+    logging.warning(f"⚠️ Supabase sync not available: {e}")
+
 # from bot_sync import init_sync_service, sync_user_subscription, sync_user_data 
 load_dotenv()
 TTOKEN = os.getenv("ttoken")
@@ -81,6 +91,20 @@ async def main():
     
     # Initialize database
     await async_main()
+    
+    # 🔥 Initialize Supabase Sync
+    if SUPABASE_AVAILABLE and os.getenv("ENABLE_SUPABASE_SYNC", "false").lower() == "true":
+        try:
+            await supabase_sync.start()
+            logging.info("✅ Supabase sync service started")
+            
+            # Виконати початкову синхронізацію
+            await supabase_sync.sync_all()
+            logging.info("✅ Initial Supabase sync completed")
+        except Exception as e:
+            logging.error(f"❌ Failed to start Supabase sync: {e}")
+    else:
+        logging.info("ℹ️  Supabase sync is disabled")
     
     # Initialize bot synchronization service (commented out for now)
     # await init_sync_service()
@@ -237,14 +261,23 @@ async def main():
             
             # Start polling with restart capability
             await start_polling_with_restart()
-        finally:
-            # Останавливаем keep-alive при завершении
-            if keep_alive_task and not keep_alive_task.done():
-                keep_alive_task.cancel()
-                try:
-                    await keep_alive_task
-                except asyncio.CancelledError:
-                    pass
+    finally:
+        # Cleanup on shutdown
+        logging.info("🧹 Cleaning up Telegram bot resources...")
+        
+        # Stop Supabase sync
+        if SUPABASE_AVAILABLE and os.getenv("ENABLE_SUPABASE_SYNC", "false").lower() == "true":
+            try:
+                await supabase_sync.stop()
+                logging.info("✅ Supabase sync stopped")
+            except Exception as e:
+                logging.error(f"❌ Error stopping Supabase sync: {e}")
+        
+        try:
+            await scheduler.stop()
+            logging.info("✅ Scheduler stopped")
+        except Exception as e:
+            logging.error(f"❌ Error stopping scheduler: {e}")
         
         health_task.cancel()
         
