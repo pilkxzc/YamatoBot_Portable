@@ -65,7 +65,7 @@ class UserExpirationScheduler:
         try:
             list_id = await rq.get_id_run_out()
             print(list_id)
-            logger.info(f"🎯 delete ids from db and groups: {list_id}")
+            logger.info(f"[TARGET] delete ids from db and groups: {list_id}")
             for user_id in list_id:
                 # Skip if user is admin or chat invalid
                 try:
@@ -74,7 +74,7 @@ class UserExpirationScheduler:
                         logger.info(f"⏭️ Skip kick: {user_id} is admin/creator")
                         continue
                 except Exception as e:
-                    logger.warning(f"⚠️ Cannot fetch chat member {user_id}: {e}. Skipping.")
+                    logger.warning(f"[WARNING] Cannot fetch chat member {user_id}: {e}. Skipping.")
                     continue
 
                 # Attempt ban/unban with error handling
@@ -82,16 +82,16 @@ class UserExpirationScheduler:
                     await self.bot.ban_chat_member(chat_id=self.group_id, user_id=user_id)
                     await self.bot.unban_chat_member(chat_id=self.group_id, user_id=user_id)
                 except Exception as e:
-                    logger.error(f"❌ Kick failed for {user_id}: {e}")
+                    logger.error(f"[ERROR] Kick failed for {user_id}: {e}")
                     # Continue to next user without stopping scheduler
                     continue
                 await self.send_discord_kick(user_id)
                 await rq.delete_user_by_id(user_id)
                 logger.info(f"user_if = {user_id} kick from group")
-                text = "📅 Увага, термін дії вашої підписки закінчився."
+                text = "[SCHEDULE] Увага, термін дії вашої підписки закінчився."
                 await self.bot.send_message(chat_id=int(user_id), text=text, reply_markup=kb.keyboard_main)
             ####send admin
-                text1 = "👋 Закінчився термін тарифу. 🎯 Kick з групи:\n"
+                text1 = "👋 Закінчився термін тарифу. [TARGET] Kick з групи:\n"
                 data = await rq.get_email_name_to_id(user_id)
                 # Отримуємо username користувача для зручного контакту
                 try:
@@ -102,7 +102,7 @@ class UserExpirationScheduler:
                     uname = "—"
                     full_name = data[0]
                 text1 += (
-                    f"👤 {full_name} ({uname})\n"
+                    f"[USER] {full_name} ({uname})\n"
                     f"🆔 ID: {user_id}\n"
                     f"📧 Email: {data[1]}\n"
                 )
@@ -162,22 +162,22 @@ class UserNotification:
                         days_left = time_left.days
                         hours_left = time_left.seconds // 3600
                         
-                        # ⚠️ ВАЖЛИВО: Якщо підписка вже закінчилась (дні < 0), не відправляємо сповіщення
+                        # [WARNING] ВАЖЛИВО: Якщо підписка вже закінчилась (дні < 0), не відправляємо сповіщення
                         # Планувальник UserExpirationScheduler сам видалить користувача
                         if days_left < 0:
                             logger.info(f"⏭️ Пропускаємо сповіщення для {id} - підписка вже закінчилась ({days_left}д)")
                             continue
                         
                         text = (
-                            "⚠️ <b>Термін підписки закінчується!</b>\n\n"
+                            "[WARNING] <b>Термін підписки закінчується!</b>\n\n"
                             f"⏰ <b>Закінчується:</b> {rez[1].strftime('%d.%m.%Y о %H:%M')}\n"
-                            f"📅 <b>Залишилось:</b> {days_left}д {hours_left}г\n\n"
+                            f"[SCHEDULE] <b>Залишилось:</b> {days_left}д {hours_left}г\n\n"
                             "━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                            "💡 Щоб залишитись у спільноті:\n"
+                            "[INFO] Щоб залишитись у спільноті:\n"
                             "1️⃣ Перейдіть в меню → <b>⭐ Особистий кабінет</b>\n"
                             "2️⃣ Оберіть тарифний план\n"
                             "3️⃣ Оплатіть підписку\n\n"
-                            "Не втрачайте доступ до ексклюзивного контенту! 🚀"
+                            "Не втрачайте доступ до ексклюзивного контенту! [START]"
                         )
                         
                         await self.bot.send_message(chat_id=id, text=text, parse_mode="HTML", reply_markup=kb.keyboard_main)
@@ -194,7 +194,7 @@ class UserNotification:
                                 uname = "—"
                                 full_name = data[0]
                             text1 += (
-                                f"👤 {full_name} ({uname})\n"
+                                f"[USER] {full_name} ({uname})\n"
                                 f"🆔 ID: {id}\n"
                                 f"📧 Email: {data[1]}\n"
                             )

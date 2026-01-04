@@ -39,7 +39,7 @@ async def test_direct_payment():
         
         # Ініціалізуємо базу даних yamatopay
         await pay_init_db()
-        logger.info("✅ База даних yamatopay ініціалізована")
+        logger.info("[OK] База даних yamatopay ініціалізована")
         
         # Тестові дані
         test_user_id = 12345678  # Тестовий ID користувача
@@ -47,7 +47,7 @@ async def test_direct_payment():
         test_code = "123"        # Тестовий код ідентифікації
         
         logger.info(f"🧪 Тест для користувача: {test_user_id}")
-        logger.info(f"💰 Тестова сума: {test_amount} USDT")
+        logger.info(f"[MONEY] Тестова сума: {test_amount} USDT")
         logger.info(f"🔢 Тестовий код: {test_code}")
         
         # 1. Перевіряємо чи користувач існує у базі
@@ -55,7 +55,7 @@ async def test_direct_payment():
         user_exists = await pay_rq.get_user(test_user_id)
         if not user_exists:
             # Створюємо тестового користувача
-            logger.info("👤 Створюємо тестового користувача")
+            logger.info("[USER] Створюємо тестового користувача")
             await pay_rq.set_user(
                 tg_id=test_user_id,
                 user_name="Test User",
@@ -65,16 +65,16 @@ async def test_direct_payment():
             # Додаємо email та промо
             await pay_rq.add_mail(test_user_id, "test@example.com")
             await pay_rq.add_promo(test_user_id, "TEST")
-            logger.info("✅ Тестовий користувач створений")
+            logger.info("[OK] Тестовий користувач створений")
         else:
-            logger.info("✅ Тестовий користувач вже існує")
+            logger.info("[OK] Тестовий користувач вже існує")
         
         # 2. Симулюємо отримання платежу
         logger.info("\n--- Крок 2: Симуляція платежу ---")
         
         # Створюємо Redis клієнт
         redis_client = await create_redis_client()
-        logger.info("✅ Redis клієнт створено")
+        logger.info("[OK] Redis клієнт створено")
         
         # Створюємо повідомлення про платіж
         payment_message = {
@@ -90,7 +90,7 @@ async def test_direct_payment():
         result = await redis_client.publish('usdt_payments', message_json)
         
         logger.info(f"📤 Повідомлення відправлено у канал 'usdt_payments'")
-        logger.info(f"📊 Кількість підписників: {result}")
+        logger.info(f"[STATS] Кількість підписників: {result}")
         logger.info(f"📨 Повідомлення: {message_json}")
         
         # 3. Чекаємо обробку платежу
@@ -105,11 +105,11 @@ async def test_direct_payment():
         if user_after_payment:
             expiration_time = await pay_rq.user_get_exptime(test_user_id)
             if expiration_time:
-                logger.info(f"✅ Користувач активний до: {expiration_time}")
+                logger.info(f"[OK] Користувач активний до: {expiration_time}")
                 time_left = expiration_time - datetime.now()
                 logger.info(f"⏰ Залишилось часу: {time_left.days} днів")
             else:
-                logger.info("❌ Термін дії підписки не знайдено")
+                logger.info("[ERROR] Термін дії підписки не знайдено")
         
         # 5. Перевіряємо логи платежів
         try:
@@ -122,13 +122,13 @@ async def test_direct_payment():
                     for line in recent_logs:
                         logger.info(f"   {line.strip()}")
         except Exception as e:
-            logger.warning(f"⚠️ Не вдалося прочитати лог платежів: {e}")
+            logger.warning(f"[WARNING] Не вдалося прочитати лог платежів: {e}")
         
         await redis_client.close()
         logger.info("\n=== Тест завершено ===")
         
     except Exception as e:
-        logger.error(f"❌ Помилка під час тесту: {e}")
+        logger.error(f"[ERROR] Помилка під час тесту: {e}")
         import traceback
         traceback.print_exc()
 

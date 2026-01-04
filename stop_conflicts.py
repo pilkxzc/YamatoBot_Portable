@@ -64,7 +64,7 @@ async def main():
         print(f"[ERROR] {e}")
     
     print("=" * 40)
-    print("✅ Resolver finished")
+    print("[OK] Resolver finished")
 
 if __name__ == "__main__":
     asyncio.run(main())

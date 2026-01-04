@@ -43,7 +43,7 @@ def timeout_handler(timeout_seconds=30):
                 # Try to send error message to user if possible
                 if args and hasattr(args[0], 'answer'):
                     try:
-                        await args[0].answer("⚠️ Операция заняла слишком много времени. Попробуйте позже.")
+                        await args[0].answer("[WARNING] Операция заняла слишком много времени. Попробуйте позже.")
                     except:
                         pass
                 raise
@@ -52,7 +52,7 @@ def timeout_handler(timeout_seconds=30):
                 # Try to send error message to user if possible
                 if args and hasattr(args[0], 'answer'):
                     try:
-                        await args[0].answer("❌ Произошла ошибка. Попробуйте позже.")
+                        await args[0].answer("[ERROR] Произошла ошибка. Попробуйте позже.")
                     except:
                         pass
                 raise
@@ -103,7 +103,7 @@ async def cmd_start(message: Message, state: FSMContext):
     # Якщо користувач НЕ в funnel_data — yamato_router обробить його першим
     # Тому тут нічого не робимо (цей хендлер просто не спрацює)
 
-@router.message(F.text=="💳 Оплата")
+@router.message(F.text=="[PAYMENT] Оплата")
 async def main_pay(message:Message, state:FSMContext):
     await state.clear()
     await message.answer("Виберіть та оплатіть тарифний план:", 
@@ -112,7 +112,7 @@ async def main_pay(message:Message, state:FSMContext):
 @router.message(F.text=="⭐ Особистий кабінет")
 async def main_subs(message:Message, state:FSMContext):
     await state.clear()
-    await message.answer(f"👤 особистий кабінет, вітаємо {message.from_user.full_name}")
+    await message.answer(f"[USER] особистий кабінет, вітаємо {message.from_user.full_name}")
     data = await rq.menu_subscribe(message.from_user.id)
     if data:
         if data["type"]==False:
@@ -135,7 +135,7 @@ async def main_subs(message:Message, state:FSMContext):
                     await message.answer(
                         f"� <b>Telegram група</b>\n\n"
                         f"�🔗 Ваше запрошення до групи:\n{tg_link}\n\n"
-                        f"⚠️ Це посилання одноразове.",
+                        f"[WARNING] Це посилання одноразове.",
                         parse_mode="HTML"
                     )
 
@@ -143,13 +143,13 @@ async def main_subs(message:Message, state:FSMContext):
                 await message.answer(
                     f"🎮 <b>Discord</b>\n\n"
                     f"🔗 Ваше запрошення до Discord:\n{disc_link}\n\n"
-                    f"⚠️ Це посилання одноразове.",
+                    f"[WARNING] Це посилання одноразове.",
                     parse_mode="HTML"
                 )
             d = await rq.user_get_exptime(tg_id=message.from_user.id)
             diff = d - datetime.now()
             hours = diff.seconds // 3600
-            result = f"📅 залишилось: {diff.days}днів {hours}години\n"
+            result = f"[SCHEDULE] залишилось: {diff.days}днів {hours}години\n"
             result += f"⏰ Закінчується : {d.strftime('%d.%m.%Y %H:%M')}\n"
             await message.answer(result)
 
@@ -239,7 +239,7 @@ async def generate_message(message:Message, state: FSMContext):
 async def exit_chat(callback: CallbackQuery, state: FSMContext):
     # AI Chat disabled - just clear state
     await state.clear()
-    await callback.message.edit_text("✅ Ви вийшли з чату")
+    await callback.message.edit_text("[OK] Ви вийшли з чату")
     await callback.message.answer(
         "Виберіть дію:",
         reply_markup=kb.keyboard_main
@@ -291,9 +291,9 @@ def get_item(type1: int) -> dict:
 async def admin_countcusers(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     if callback.from_user.id in ADMIN_IDS:
-        await callback.message.answer("✅  Count Users:")
+        await callback.message.answer("[OK]  Count Users:")
         count = await rq.get_userspayed_count()
-        text = f" кількість проплачених користувачів = {count} 👤"
+        text = f" кількість проплачених користувачів = {count} [USER]"
         await callback.message.answer(text)
     else:
         logger.info(f"hacker = {callback.from_user.id}")
@@ -301,17 +301,17 @@ async def admin_countcusers(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "admin_countulastweek")
 async def admin_countulastweek(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
-    await callback.message.answer("✅  Count Users last week:")
+    await callback.message.answer("[OK]  Count Users last week:")
     count = await rq.get_userspayed_countweek()
-    text = f" кількість проплачених користувачів = {count} 👤"
+    text = f" кількість проплачених користувачів = {count} [USER]"
     await callback.message.answer(text)
 
 @router.callback_query(F.data == "admin_countutoday")
 async def admin_countutoday(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
-    await callback.message.answer("✅  Count Users ToDay:")
+    await callback.message.answer("[OK]  Count Users ToDay:")
     count = await rq.get_userspayed_today()
-    text = f" кількість проплачених користувачів = {count} 👤"
+    text = f" кількість проплачених користувачів = {count} [USER]"
     await callback.message.answer(text)
 
 @router.callback_query(F.data == "admin_searchid")
@@ -331,8 +331,8 @@ async def def_admin_setid(message:Message, state: FSMContext):
         # if result:
         #     start_time = result["date_start"]
         #     exp_time = result["date_end"]
-        #     text = f"👤 User ID: '{user_id}', 🟢 Active\n"
-        #     text += f"✅  Реєстрація: {start_time.strftime('%d.%m.%Y %H:%M')}\n"
+        #     text = f"[USER] User ID: '{user_id}', 🟢 Active\n"
+        #     text += f"[OK]  Реєстрація: {start_time.strftime('%d.%m.%Y %H:%M')}\n"
         #     text += f"⏰  Завершення: {exp_time.strftime('%d.%m.%Y %H:%M')}\n"
         #     text += f"Influencer: {result['promo']}"
         # else:
@@ -352,8 +352,8 @@ async def show_info(message: Message, id = None):
     if result:
         start_time = result["date_start"]
         exp_time = result["date_end"]
-        text = f"👤 User ID: '{user_id}', 🟢 Active\n"
-        text += f"✅  Реєстрація: {start_time.strftime('%d.%m.%Y %H:%M')}\n"
+        text = f"[USER] User ID: '{user_id}', 🟢 Active\n"
+        text += f"[OK]  Реєстрація: {start_time.strftime('%d.%m.%Y %H:%M')}\n"
         text += f"⏰  Завершення: {exp_time.strftime('%d.%m.%Y %H:%M')}\n"
         text += f"Influencer: {result['promo']}"
     else:
@@ -426,10 +426,10 @@ async def admin_showinfluencer(callback: CallbackQuery, state: FSMContext):
             text1 = "Influencer:\n"
             if result:
                 for x in result:
-                    #text1 += f"• {x[0]:10}  =  {x[1]:5} 👤 \n"
+                    #text1 += f"• {x[0]:10}  =  {x[1]:5} [USER] \n"
                     promo = x[0]
                     count = x[1]
-                    text1 += f"• {promo.ljust(12)} = {str(count).rjust(5)} 👤\n"
+                    text1 += f"• {promo.ljust(12)} = {str(count).rjust(5)} [USER]\n"
                 await callback.message.answer(text1)
         except Exception as e:
             logger.error(f"admin_showinfluencer - {e}")
@@ -441,7 +441,7 @@ async def admin_redtoday(callback: CallbackQuery, state: FSMContext):
         try:
             result = await rq.get_reg_today()
             if result:
-                await callback.message.answer(f"✅  зареєструвались в боті за сьогодні = {result} 👤\n")
+                await callback.message.answer(f"[OK]  зареєструвались в боті за сьогодні = {result} [USER]\n")
                 print(f" ***** reg = {result}")
         except Exception as e:
             logger.error(f"admin_regtoday - {e}")
@@ -453,7 +453,7 @@ async def admin_regalltime(callback: CallbackQuery, state: FSMContext):
         try:
             result = await rq.get_reg_alltime()
             if result:
-                await callback.message.answer(f"✅  зареєструвались в боті(весь час) = {result} 👤\n")
+                await callback.message.answer(f"[OK]  зареєструвались в боті(весь час) = {result} [USER]\n")
         except Exception as e:
             logger.error(f"admin_reg all time - {e}")
 
@@ -461,7 +461,7 @@ async def admin_regalltime(callback: CallbackQuery, state: FSMContext):
 async def admin_addinfluencer(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     if callback.from_user.id in ADMIN_IDS:
-        await callback.message.answer("✅ Введіть інфлюєнсера контакти тг в форматі: \ninfluencer_code:tg_code")
+        await callback.message.answer("[OK] Введіть інфлюєнсера контакти тг в форматі: \ninfluencer_code:tg_code")
         await callback.message.answer("Приклад \nyamato:434929647")
         await state.set_state(ChatStates.admin_setpromo)
 
@@ -472,7 +472,7 @@ async def def_admin_setid(message:Message, state: FSMContext):
         # Validate input format
         if ":" not in message.text:
             await message.answer(
-                "❌ Неправильний формат!\n"
+                "[ERROR] Неправильний формат!\n"
                 "Використовуйте: promo_code:tg_id\n"
                 "Приклад: SALE2024:123456789"
             )
@@ -480,7 +480,7 @@ async def def_admin_setid(message:Message, state: FSMContext):
         
         parts = message.text.split(":", 1)
         if len(parts) != 2:
-            await message.answer("❌ Помилка формату. Використовуйте: promo_code:tg_id")
+            await message.answer("[ERROR] Помилка формату. Використовуйте: promo_code:tg_id")
             return
         
         promo_code, tg_id_str = parts
@@ -489,7 +489,7 @@ async def def_admin_setid(message:Message, state: FSMContext):
         
         # Validate tg_id is numeric
         if not tg_id_str.isdigit():
-            await message.answer(f"❌ Telegram ID має бути числом, отримано: {tg_id_str}")
+            await message.answer(f"[ERROR] Telegram ID має бути числом, отримано: {tg_id_str}")
             return
         
         print(f"____ {promo_code}  - {tg_id_str}")
@@ -498,18 +498,18 @@ async def def_admin_setid(message:Message, state: FSMContext):
                 promo_code = promo_code.upper()
                 )
         if result:
-            await message.answer("✅ Done")
+            await message.answer("[OK] Done")
         else:
-            await message.answer("❌ Error")
+            await message.answer("[ERROR] Error")
 
 @router.callback_query(F.data == "admin_reginfluencer")
 async def admin_reginfluencer(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     result = await rq.get_all_influencers()
-    text1 = "✅ ID : Promo \n"
+    text1 = "[OK] ID : Promo \n"
     if result:
         for x in result:
-            text1 += f"👤{x.tg_id}\t:\t{x.promo_code}\n"
+            text1 += f"[USER]{x.tg_id}\t:\t{x.promo_code}\n"
         await callback.message.answer(text1)
 #######################################################
 ################# INFLUENCER PANEL
@@ -522,7 +522,7 @@ async def admin_panel(message: Message):
         print(admin_list)
         if message.from_user.id in admin_list:
             print("____")
-            await message.answer("👤 Вітаю Вас, виберіть дію", reply_markup=kb.keyboard_ipanel)
+            await message.answer("[USER] Вітаю Вас, виберіть дію", reply_markup=kb.keyboard_ipanel)
  
 @router.callback_query(F.data == "ipanel_countcusers")
 async def ipanel_countcusers(callback: CallbackQuery, state: FSMContext):
@@ -531,7 +531,7 @@ async def ipanel_countcusers(callback: CallbackQuery, state: FSMContext):
     if result:
         count = await rq.count_users_by_promo(result)
         if count:
-            text1 = f"✅  {count} користувачів"
+            text1 = f"[OK]  {count} користувачів"
         else:
             text1 = f"поки пусто :)"
         await callback.message.answer(text1)
@@ -634,17 +634,17 @@ async def paymethod_crypto(callback: CallbackQuery, state: FSMContext):
     value = cost_tail(x["cost"])
     
     text1 = (
-        "💳 <b>Оплата USDT (TRC20)</b>\n\n"
+        "[PAYMENT] <b>Оплата USDT (TRC20)</b>\n\n"
         "📍 <b>Адреса гаманця:</b>\n"
         f"<code>{WALLET}</code>\n\n"
-        "💰 <b>Сума до оплати:</b>\n"
+        "[MONEY] <b>Сума до оплати:</b>\n"
         f"<b>{value[0]}</b> USDT\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        "⚠️ <b>ВАЖЛИВО!</b>\n"
+        "[WARNING] <b>ВАЖЛИВО!</b>\n"
         "• Обов'язково використовуйте мережу <b>TRC20</b>\n"
         "• Вказуйте суму <b>точно до 3-го знаку</b>\n"
         "• Від точності суми залежить успішність платежу\n\n"
-        "✅ Після відправки очікуйте підтвердження протягом кількох хвилин"
+        "[OK] Після відправки очікуйте підтвердження протягом кількох хвилин"
     )
     
     await state.update_data(amount = value)
@@ -672,7 +672,7 @@ async def paymethod_cash(callback: CallbackQuery, state: FSMContext):
         text1 = f"💵 Тариф = *{price}$* "
         logger.info(f"cost = {price}, url = {payment_url[:10]}")
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="💳 Оплатити", url=payment_url)]
+                [InlineKeyboardButton(text="[PAYMENT] Оплатити", url=payment_url)]
             ])
 
         await callback.message.answer(text1,  parse_mode='Markdown', reply_markup=keyboard)
@@ -682,7 +682,7 @@ async def paymethod_cash(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "pay_gopayusdt")
 async def paymethod_cryptorecive(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
-    await callback.message.answer("✅  Очікуйте перевірку оплати")
+    await callback.message.answer("[OK]  Очікуйте перевірку оплати")
     data = await state.get_data()
     value = data.get("amount")
     print(value)
@@ -702,12 +702,12 @@ async def paymethod_cryptoinfo(callback: CallbackQuery, state: FSMContext):
         "2️⃣ Ви отримуєте точну суму з копійками\n"
         "3️⃣ Робите переказ USDT в мережі <b>TRC20</b>\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        "⚠️ <b>ДУЖЕ ВАЖЛИВО!</b>\n\n"
+        "[WARNING] <b>ДУЖЕ ВАЖЛИВО!</b>\n\n"
         "🔑 <b>Копійки — це ваш унікальний ID!</b>\n"
         "Саме за ними система визначає вашу оплату.\n\n"
-        "✅ Вказуйте суму <b>точно до третього знаку</b>\n"
-        "✅ Перевіряйте кожну цифру перед відправкою\n"
-        "✅ Використовуйте тільки мережу TRC20\n\n"
+        "[OK] Вказуйте суму <b>точно до третього знаку</b>\n"
+        "[OK] Перевіряйте кожну цифру перед відправкою\n"
+        "[OK] Використовуйте тільки мережу TRC20\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "💬 <b>Підтримка:</b> @OlezhaCrypto\n"
         "Зв'яжіться, якщо виникли питання!"

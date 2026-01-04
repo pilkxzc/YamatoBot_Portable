@@ -53,7 +53,7 @@ async def init_funnel_user(user_id: int):
         saved = await FunnelStorage.load_user_progress(user_id)
         if saved:
             funnel_data[user_id] = saved
-            logger.info(f"🔄 Відновлено прогрес з БД для {user_id}: stage={saved.get('stage')}")
+            logger.info(f"[SYNC] Відновлено прогрес з БД для {user_id}: stage={saved.get('stage')}")
         else:
             funnel_data[user_id] = {
                 "timestamp_start": datetime.now().isoformat(),
@@ -127,7 +127,7 @@ def _reset_spam_protection(user_id: int):
     for flag in spam_flags:
         user.pop(flag, None)
     
-    logger.info(f"🔄 Скинуто всі флаги захисту для користувача {user_id}")
+    logger.info(f"[SYNC] Скинуто всі флаги захисту для користувача {user_id}")
 
 
 def _schedule_block3(bot, chat_id: int, user_id: int):
@@ -171,7 +171,7 @@ def _schedule_block3(bot, chat_id: int, user_id: int):
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            logger.error(f"❌ БЛОК 3 schedule/send error for {user_id}: {e}")
+            logger.error(f"[ERROR] БЛОК 3 schedule/send error for {user_id}: {e}")
 
     _set_task(user_id, "block3", asyncio.create_task(runner()))
     # Зберігаємо в БД
@@ -206,7 +206,7 @@ def _schedule_block4(bot, chat_id: int, user_id: int):
                 (
                     "💎 <b>Ну дивись, шо в нас є</b> 👇\n\n"
                     "🧩 Чек-лист — <b>як за 5 хв відсіяти скам-проекти</b>\n"
-                    "💡 Кейс: чувак зробив <b>х3 за тиждень</b> безістерик і \"все пропало\"\n\n"
+                    "[INFO] Кейс: чувак зробив <b>х3 за тиждень</b> безістерик і \"все пропало\"\n\n"
                     "І це лише <b>10%</b> від того, що ми даємо в Yamato.\n\n"
                     "Тут усе просто:\n"
                     "— <b>ніяких</b> курсів,\n"
@@ -224,7 +224,7 @@ def _schedule_block4(bot, chat_id: int, user_id: int):
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            logger.error(f"❌ БЛОК 4 schedule/send error for {user_id}: {e}")
+            logger.error(f"[ERROR] БЛОК 4 schedule/send error for {user_id}: {e}")
 
     _set_task(user_id, "block4", asyncio.create_task(runner()))
     asyncio.create_task(FunnelStorage.schedule_block(user_id, "block4", scheduled_time))
@@ -259,7 +259,7 @@ def _schedule_block5(bot, chat_id: int, user_id: int):
                     "<b>Крипта — це не рулетка і не марафон зливів.</b>\n"
                     "Просто більшість не мають нормального оточення, яке підтримає, коли все летить у мінус.\n\n"
                     "Ми в <b>Yamato</b> якраз говоримо про це — ми не просто чат, а місце, де ти відчуєш справжній \"смак\" крипти і досягнеш \"дзену\".\n\n"
-                    "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? 🚀"
+                    "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? [START]"
                 ),
                 reply_markup=keyboard,
                 parse_mode="HTML",
@@ -270,7 +270,7 @@ def _schedule_block5(bot, chat_id: int, user_id: int):
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            logger.error(f"❌ БЛОК 5 schedule/send error for {user_id}: {e}")
+            logger.error(f"[ERROR] БЛОК 5 schedule/send error for {user_id}: {e}")
 
     _set_task(user_id, "block5", asyncio.create_task(runner()))
     asyncio.create_task(FunnelStorage.schedule_block(user_id, "block5", scheduled_time))
@@ -288,7 +288,7 @@ async def _start_fresh_funnel(message: Message, state: FSMContext):
     user_id = message.from_user.id
     
     # Скидаємо попередній прогрес
-    logger.info(f"🔄 Скидаємо воронку для {user_id} - починаємо заново")
+    logger.info(f"[SYNC] Скидаємо воронку для {user_id} - починаємо заново")
     
     # 1. Скасовуємо всі заплановані задачі
     _cancel_all(user_id)
@@ -309,7 +309,7 @@ async def _start_fresh_funnel(message: Message, state: FSMContext):
     # Створюємо чистого користувача
     user = await init_funnel_user(user_id)
     user["stage"] = "start"
-    logger.info(f"👤 YAMATO FUNNEL: Користувач {user_id} (@{message.from_user.username}) починає воронку")
+    logger.info(f"[USER] YAMATO FUNNEL: Користувач {user_id} (@{message.from_user.username}) починає воронку")
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Давай інфу 🔥", callback_data="yamato_get_info")],
@@ -320,7 +320,7 @@ async def _start_fresh_funnel(message: Message, state: FSMContext):
     caption_text = (
         "Шо, бро, знову на інфоциганів натрапив? 😏\n"
         "Розслабся, тут без гівна.\n\n"
-        "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" 🚀\n\n"
+        "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" [START]\n\n"
         "Коротше, <b>свій чувак у крипті</b>.\n"
         "Тут усе чесно, без водички — чисто <b>практика, альфа і трохи фану</b> 😎\n\n"
         "Готовий зловити щось, що <b>реально працює</b>, а не чергову \"мотивуючу байку\"?"
@@ -334,7 +334,7 @@ async def _start_fresh_funnel(message: Message, state: FSMContext):
                 reply_markup=keyboard,
                 parse_mode="HTML",
             )
-            logger.info(f"✅ YAMATO БЛОК 1 (local photo) відправлено користувачу {user_id}")
+            logger.info(f"[OK] YAMATO БЛОК 1 (local photo) відправлено користувачу {user_id}")
         else:
             await message.answer_photo(
                 photo=URLInputFile("https://picsum.photos/seed/crypto-welcome/1200/800.jpg"),
@@ -342,18 +342,18 @@ async def _start_fresh_funnel(message: Message, state: FSMContext):
                 reply_markup=keyboard,
                 parse_mode="HTML",
             )
-            logger.info(f"✅ YAMATO БЛОК 1 (URL photo) відправлено користувачу {user_id}")
+            logger.info(f"[OK] YAMATO БЛОК 1 (URL photo) відправлено користувачу {user_id}")
     except Exception as e:
-        logger.warning(f"⚠️ Не вдалось відправити фото БЛОК 1 для {user_id}: {e}. Надсилаю текстом.")
+        logger.warning(f"[WARNING] Не вдалось відправити фото БЛОК 1 для {user_id}: {e}. Надсилаю текстом.")
         try:
             await message.answer(
                 text=caption_text,
                 reply_markup=keyboard,
                 parse_mode="HTML",
             )
-            logger.info(f"✅ YAMATO БЛОК 1 (text fallback) відправлено користувачу {user_id}")
+            logger.info(f"[OK] YAMATO БЛОК 1 (text fallback) відправлено користувачу {user_id}")
         except Exception as e2:
-            logger.error(f"❌ Помилка відправки БЛОК 1 текстом для {user_id}: {e2}")
+            logger.error(f"[ERROR] Помилка відправки БЛОК 1 текстом для {user_id}: {e2}")
     
     await state.set_state(YamatoStates.start)
 
@@ -371,8 +371,8 @@ async def yamato_start(message: Message, state: FSMContext):
         stage_name = existing_progress.get("stage", "невідомий")
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="✅ Так, почати спочатку", callback_data="yamato_confirm_restart_yes")],
-            [InlineKeyboardButton(text="❌ Ні, продовжити з того місця", callback_data="yamato_confirm_restart_no")]
+            [InlineKeyboardButton(text="[OK] Так, почати спочатку", callback_data="yamato_confirm_restart_yes")],
+            [InlineKeyboardButton(text="[ERROR] Ні, продовжити з того місця", callback_data="yamato_confirm_restart_no")]
         ])
         
         await message.answer(
@@ -402,7 +402,7 @@ async def yamato_confirm_restart_yes(callback: CallbackQuery, state: FSMContext)
 async def yamato_confirm_restart_no(callback: CallbackQuery, state: FSMContext):
     """Користувач хоче продовжити - відновлюємо прогрес"""
     user_id = callback.from_user.id
-    await callback.answer("✅ Продовжуємо!")
+    await callback.answer("[OK] Продовжуємо!")
     
     # Завантажуємо прогрес
     user = await init_funnel_user(user_id)
@@ -455,7 +455,7 @@ async def yamato_confirm_restart_no(callback: CallbackQuery, state: FSMContext):
             [InlineKeyboardButton(text="Мені це треба 🔥", callback_data="yamato_need_this")]
         ])
         await callback.message.answer(
-            "Майже у фіналі! 🎯\n"
+            "Майже у фіналі! [TARGET]\n"
             "Готовий приєднатися?",
             reply_markup=keyboard
         )
@@ -473,7 +473,7 @@ async def yamato_confirm_restart_no(callback: CallbackQuery, state: FSMContext):
     else:
         # Якщо щось незрозуміле - показуємо загальне повідомлення
         await callback.message.answer(
-            "Продовжуємо! 🚀\n"
+            "Продовжуємо! [START]\n"
             "Напиши /start щоб почати заново, або просто продовжуй спілкування."
         )
 
@@ -491,7 +491,7 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
     
     # Якщо БЛОК 2 вже був відправлений
     if user.get("block2_sent"):
-        await callback.answer("✅ Туторіал вже надіслано!", show_alert=True)
+        await callback.answer("[OK] Туторіал вже надіслано!", show_alert=True)
         return
     
     user["block2_processing"] = True
@@ -533,9 +533,9 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
             "Для тебе підготував короткий туторіал із <b>реально корисною інфою</b> — без води, без фігні, все як ти любиш 💪\n\n"
             "Хочеш розібратись, як зібрати свій крипто-портфель і <b>не злити</b> депозит після першої червоної свічки?\n\n"
             "Тут усе по-людському:\n"
-            "✅ <b>10 хвилин чистої альфи</b>\n"
-            "✅ Нічого зайвого\n"
-            "✅ Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
+            "[OK] <b>10 хвилин чистої альфи</b>\n"
+            "[OK] Нічого зайвого\n"
+            "[OK] Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
             "Давай туторіал 👇"
         )
 
@@ -546,7 +546,7 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
                 reply_markup=keyboard,
                 parse_mode="HTML",
             )
-            logger.info(f"✅ YAMATO БЛОК 2 (local photo) відправлено користувачу {user_id}")
+            logger.info(f"[OK] YAMATO БЛОК 2 (local photo) відправлено користувачу {user_id}")
         else:
             await callback.message.answer_photo(
                 photo=URLInputFile("https://picsum.photos/seed/crypto-tutorial/1200/800.jpg"),
@@ -554,9 +554,9 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
                 reply_markup=keyboard,
                 parse_mode="HTML",
             )
-            logger.info(f"✅ YAMATO БЛОК 2 (URL photo) відправлено користувачу {user_id}")
+            logger.info(f"[OK] YAMATO БЛОК 2 (URL photo) відправлено користувачу {user_id}")
     except Exception as e:
-        logger.warning(f"⚠️ Не вдалось відправити фото БЛОК 2 для {user_id}: {e}. Надсилаю текстом.")
+        logger.warning(f"[WARNING] Не вдалось відправити фото БЛОК 2 для {user_id}: {e}. Надсилаю текстом.")
         try:
             await callback.message.answer(
                 caption,
@@ -564,7 +564,7 @@ async def yamato_block2(callback: CallbackQuery, state: FSMContext):
                 parse_mode="HTML",
             )
         except Exception as e2:
-            logger.error(f"❌ Помилка БЛОК 2 (text fallback): {e2}")
+            logger.error(f"[ERROR] Помилка БЛОК 2 (text fallback): {e2}")
 
     user["block2_sent"] = True
     await state.set_state(YamatoStates.tutorial_sent)
@@ -577,7 +577,7 @@ async def yamato_tutorial(callback: CallbackQuery, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     if user.get("tutorial_sent"):
-        await callback.answer("✅ Туторіал вже надіслано!", show_alert=False)
+        await callback.answer("[OK] Туторіал вже надіслано!", show_alert=False)
         return
     
     # Захист від спаму
@@ -652,7 +652,7 @@ async def yamato_block4(callback: CallbackQuery, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     if user.get("block4_sent"):
-        await callback.answer("✅ Вже показав!", show_alert=False)
+        await callback.answer("[OK] Вже показав!", show_alert=False)
         return
     
     # Захист від спаму
@@ -682,7 +682,7 @@ async def yamato_block4(callback: CallbackQuery, state: FSMContext):
     # Проміжне повідомлення
     if not user.get("block4_sent") and not user.get("survey_started") and not user.get("interim_msg_2_sent"):
         await callback.message.answer(
-            "💡 Майже готово, ще трохи...",
+            "[INFO] Майже готово, ще трохи...",
             parse_mode="HTML"
         )
         user["interim_msg_2_sent"] = True
@@ -711,7 +711,7 @@ async def yamato_block4(callback: CallbackQuery, state: FSMContext):
             text=(
                 "💎 <b>Ну дивись, шо в нас є</b> 👇\n\n"
                 "🧩 Чек-лист — <b>як за 5 хв відсіяти скам-проекти</b>\n"
-                "💡 Кейс: чувак зробив <b>х3 за тиждень</b> без істерик і \"все пропало\"\n\n"
+                "[INFO] Кейс: чувак зробив <b>х3 за тиждень</b> без істерик і \"все пропало\"\n\n"
                 "І це лише <b>10%</b> від того, що ми даємо в Yamato.\n\n"
                 "Тут усе просто:\n"
                 "— <b>ніяких</b> курсів,\n"
@@ -738,7 +738,7 @@ async def yamato_block5(callback: CallbackQuery, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     if user.get("block5_sent"):
-        await callback.answer("✅ Вже надіслано!", show_alert=False)
+        await callback.answer("[OK] Вже надіслано!", show_alert=False)
         return
     
     # Захист від спаму
@@ -812,7 +812,7 @@ async def yamato_survey_name(callback: CallbackQuery, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     if user.get("survey_started"):
-        await callback.answer("✅ Анкета вже надіслана!", show_alert=False)
+        await callback.answer("[OK] Анкета вже надіслана!", show_alert=False)
         return
     
     # Захист від спаму
@@ -847,7 +847,7 @@ async def yamato_process_name(message: Message, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     user["name"] = message.text
-    logger.info(f"👤 YAMATO: Користувач {user_id} -> {message.text}")
+    logger.info(f"[USER] YAMATO: Користувач {user_id} -> {message.text}")
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Я ще новачок 🍼", callback_data="yamato_exp_newbie")],
@@ -873,7 +873,7 @@ async def yamato_experience(callback: CallbackQuery, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     if user.get("experience"):
-        await callback.answer("✅ Вже вибрано!", show_alert=False)
+        await callback.answer("[OK] Вже вибрано!", show_alert=False)
         return
     
     # Захист від спаму
@@ -919,7 +919,7 @@ async def yamato_pain(callback: CallbackQuery, state: FSMContext):
     
     if pain not in user["pain_points"]:
         user["pain_points"].append(pain)
-        await callback.answer("Додано! ✅")
+        await callback.answer("Додано! [OK]")
     else:
         await callback.answer("Вже вибрано!")
 
@@ -963,7 +963,7 @@ async def yamato_goal(callback: CallbackQuery, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     if user.get("goal"):
-        await callback.answer("✅ Мету вже вибрано!", show_alert=False)
+        await callback.answer("[OK] Мету вже вибрано!", show_alert=False)
         return
     
     # Захист від спаму
@@ -1011,7 +1011,7 @@ async def yamato_conversion(callback: CallbackQuery, state: FSMContext):
     user = await init_funnel_user(user_id)
     
     if user.get("conversion_sent"):
-        await callback.answer("✅ Інфо вже надіслано!", show_alert=False)
+        await callback.answer("[OK] Інфо вже надіслано!", show_alert=False)
         return
     
     # Захист від спаму
@@ -1026,7 +1026,7 @@ async def yamato_conversion(callback: CallbackQuery, state: FSMContext):
     # Скасовуємо всі заплановані повідомлення, щоб не відволікати від оплати
     _cancel_all(user_id)
     
-    logger.info(f"💰 YAMATO: Користувач {user_id} завершив воронку, переходимо до оплати")
+    logger.info(f"[MONEY] YAMATO: Користувач {user_id} завершив воронку, переходимо до оплати")
     
     # 🔥 КЛЮЧОВИЙ МОМЕНТ: тепер запускаємо ОСНОВНИЙ БОТ з оплатою
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
@@ -1038,12 +1038,12 @@ async def yamato_conversion(callback: CallbackQuery, state: FSMContext):
         "<b>Окей, без мінеральної водички.</b>\n\n"
         "<b>Yamato</b> — це закрите крипто-ком'юніті, де:\n"
         "💎 новачки <b>не губляться</b>,\n"
-        "📊 трейдери <b>діляться альфою</b>,\n"
+        "[STATS] трейдери <b>діляться альфою</b>,\n"
         "💬 ніхто не впарює \"поради\" за донати.\n\n"
-        "🔐 <b>Підписка: $199 на 2 місяці.</b>\n"
+        "[SECURITY] <b>Підписка: $199 на 2 місяці.</b>\n"
         "Оплата — <b>крипта</b> або <b>картка</b>.\n\n"
         "Після цього отримаєш доступ до Notion-бази з усіма гайдами, кейсами, апдейтами, діскордом і закритим Telegram-каналом.\n\n"
-        "<b>Ну шо, летимо?</b> 🚀",
+        "<b>Ну шо, летимо?</b> [START]",
         reply_markup=keyboard,
         parse_mode="HTML"
     )
@@ -1064,13 +1064,13 @@ async def yamato_to_main_bot(callback: CallbackQuery, state: FSMContext):
         await callback.answer("⏳ Зачекайте, обробляю попередній запит...", show_alert=True)
         return
     
-    await callback.answer("Переходимо до оплати... 💳")
+    await callback.answer("Переходимо до оплати... [PAYMENT]")
     user["payment_processing"] = True
     
     # Очищаємо стан воронки
     await state.clear()
     
-    logger.info(f"🔄 YAMATO → MAIN BOT: користувач {user_id} переходить до системи оплати")
+    logger.info(f"[SYNC] YAMATO → MAIN BOT: користувач {user_id} переходить до системи оплати")
     
     # Імпортуємо функцію оплати з основного бота (щоб уникнути circular import, робимо тут)
     from app import keyb_func as kf
@@ -1081,7 +1081,7 @@ async def yamato_to_main_bot(callback: CallbackQuery, state: FSMContext):
         reply_markup=await kf.keyb_pay()
     )
     
-    logger.info(f"✅ Користувач {user_id} тепер в основній системі оплати")
+    logger.info(f"[OK] Користувач {user_id} тепер в основній системі оплати")
     user["payment_processing"] = False
 
 
@@ -1145,9 +1145,9 @@ async def send_onboarding(bot, tg_id: int, notion_link: str = "https://notion.so
             reply_markup=keyboard,
             parse_mode="HTML",
         )
-        logger.info(f"✅ YAMATO Онбординг (Блок 9) відправлено користувачу {tg_id}")
+        logger.info(f"[OK] YAMATO Онбординг (Блок 9) відправлено користувачу {tg_id}")
     except Exception as e:
-        logger.error(f"❌ Помилка відправки онбордингу для {tg_id}: {e}")
+        logger.error(f"[ERROR] Помилка відправки онбордингу для {tg_id}: {e}")
 
 
 # ==================== ВІДНОВЛЕННЯ ПРОГРЕСУ ПІСЛЯ ПЕРЕЗАПУСКУ ====================
@@ -1164,7 +1164,7 @@ async def restore_funnel_on_startup(bot):
         all_users = await FunnelStorage.load_all_progress()
         for user_id, user_data in all_users.items():
             funnel_data[user_id] = user_data
-        logger.info(f"🔄 Завантажено {len(all_users)} користувачів з БД")
+        logger.info(f"[SYNC] Завантажено {len(all_users)} користувачів з БД")
 
         # 2. Знаходимо пропущені блоки
         now = datetime.now()
@@ -1180,7 +1180,7 @@ async def restore_funnel_on_startup(bot):
                 try:
                     user_id, block_key, scheduled_time = block
                 except Exception:
-                    logger.error(f"❌ Unexpected pending block format: {block}")
+                    logger.error(f"[ERROR] Unexpected pending block format: {block}")
                     continue
 
                 # Перевіряємо, чи користувач ще не завершив воронку
@@ -1195,14 +1195,14 @@ async def restore_funnel_on_startup(bot):
                     await _send_missed_block(bot, user_id, block_key)
                     await FunnelStorage.mark_block_sent(user_id, block_key)
                 except Exception as e:
-                    logger.error(f"❌ Помилка відправки пропущеного блоку {block_key} для {user_id}: {e}")
+                    logger.error(f"[ERROR] Помилка відправки пропущеного блоку {block_key} для {user_id}: {e}")
         
         # 3. Перепланувати майбутні блоки (якщо потрібно)
         # TODO: додати логіку перепланування залежно від стану користувача
         
-        logger.info("✅ Відновлення прогресу воронки завершено")
+        logger.info("[OK] Відновлення прогресу воронки завершено")
     except Exception as e:
-        logger.error(f"❌ Помилка відновлення прогресу: {e}")
+        logger.error(f"[ERROR] Помилка відновлення прогресу: {e}")
 
 
 async def _send_missed_block(bot, user_id: int, block_key: str):
@@ -1238,7 +1238,7 @@ async def _send_missed_block(bot, user_id: int, block_key: str):
             (
                 "💎 <b>Ну дивись, шо в нас є</b> 👇\n\n"
                 "🧩 Чек-лист — <b>як за 5 хв відсіяти скам-проекти</b>\n"
-                "💡 Кейс: чувак зробив <b>х3 за тиждень</b> без істерик і \"все пропало\"\n\n"
+                "[INFO] Кейс: чувак зробив <b>х3 за тиждень</b> без істерик і \"все пропало\"\n\n"
                 "І це лише <b>10%</b> від того, що ми даємо в Yamato.\n\n"
                 "Тут усе просто:\n"
                 "— <b>ніяких</b> курсів,\n"
@@ -1263,7 +1263,7 @@ async def _send_missed_block(bot, user_id: int, block_key: str):
                 "<b>Крипта — це не рулетка і не марафон зливів.</b>\n"
                 "Просто більшість не мають нормального оточення, яке підтримає, коли все летить у мінус.\n\n"
                 "Ми в <b>Yamato</b> якраз говоримо про це — ми не просто чат, а місце, де ти відчуєш справжній \"смак\" крипти і досягнеш \"дзену\".\n\n"
-                "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? 🚀"
+                "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? [START]"
             ),
             reply_markup=keyboard,
             parse_mode="HTML",
@@ -1282,7 +1282,7 @@ async def _send_missed_block(bot, user_id: int, block_key: str):
                 "<b>Ну шо, бро, коротко по фактах</b> 👇\n\n"
                 "<b>Yamato</b> зараз відкрив <b>першу хвилю доступу</b> — і місць лишилось не так уже й багато.\n\n"
                 "Хлопці та дівчата, що залетіли першими, вже:\n"
-                "✅ <b>Підняли профіт</b> і спокійно торгують без паніки\n\n"
+                "[OK] <b>Підняли профіт</b> і спокійно торгують без паніки\n\n"
                 "<b>Ми не беремо всіх підряд</b> — тільки тих, хто <b>реально хоче діяти</b>.\n\n"
                 "Якщо відчуваєш, що пора нарешті вийти з кола зливів — <b>час діяти</b>."
             ),

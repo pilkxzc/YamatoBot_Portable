@@ -21,9 +21,9 @@ def get_process_stats(proc):
             cpu_percent = p.cpu_percent(interval=0.1)  # Quick sample
             return f"💾 {memory_mb:.1f}MB 🔥 {cpu_percent:.1f}%"
         else:
-            return "❌ Not running"
+            return "[ERROR] Not running"
     except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
-        return "❌ No access"
+        return "[ERROR] No access"
 
 def format_time_remaining(seconds):
     """Format remaining time in a readable format"""
@@ -47,7 +47,7 @@ def display_status_line(start_time, main_status, pay_status):
         f"\r{' ' * 100}\r"  # Clear the line first
         f"{Fore.CYAN}┌─ Status: {main_indicator} MAIN {pay_indicator} PAY "
         f"│ ⏱️  Restart in: {Fore.YELLOW}{format_time_remaining(remaining)}{Style.RESET_ALL} "
-        f"│ 🔄 Uptime: {Fore.GREEN}{format_time_remaining(elapsed)}{Fore.CYAN} ─┐{Style.RESET_ALL}"
+        f"│ [SYNC] Uptime: {Fore.GREEN}{format_time_remaining(elapsed)}{Fore.CYAN} ─┐{Style.RESET_ALL}"
     )
     
     print(status_line, end='\n', flush=True)  # Use newline instead of carriage return
@@ -124,14 +124,14 @@ def terminate_process(proc):
     """Gracefully terminate process with proper cleanup"""
     if proc and proc.poll() is None:
         try:
-            print(f"{Fore.YELLOW}🔄 Gracefully terminating process (PID: {proc.pid})...{Style.RESET_ALL}")
+            print(f"{Fore.YELLOW}[SYNC] Gracefully terminating process (PID: {proc.pid})...{Style.RESET_ALL}")
             proc.terminate()
             try:
                 # Give process more time to clean up (especially Discord connections)
                 proc.wait(timeout=30)  # Increased from 20 to 30 seconds
-                print(f"{Fore.GREEN}✅ Process terminated gracefully{Style.RESET_ALL}")
+                print(f"{Fore.GREEN}[OK] Process terminated gracefully{Style.RESET_ALL}")
             except subprocess.TimeoutExpired:
-                print(f"{Fore.RED}⚠️ Process didn't terminate gracefully, forcing kill...{Style.RESET_ALL}")
+                print(f"{Fore.RED}[WARNING] Process didn't terminate gracefully, forcing kill...{Style.RESET_ALL}")
                 proc.kill()
                 try:
                     proc.wait(timeout=10)
@@ -139,7 +139,7 @@ def terminate_process(proc):
                 except subprocess.TimeoutExpired:
                     print(f"{Fore.RED}💥 Failed to kill process completely{Style.RESET_ALL}")
         except Exception as e:
-            print(f"{Fore.RED}❌ Error terminating process: {e}{Style.RESET_ALL}")
+            print(f"{Fore.RED}[ERROR] Error terminating process: {e}{Style.RESET_ALL}")
             try:
                 proc.kill()
             except Exception:
@@ -147,7 +147,7 @@ def terminate_process(proc):
 
 
 def run_supervisor():
-    print(f"{Fore.MAGENTA}{Style.BRIGHT}🚀 SUPERVISOR STARTING{Style.RESET_ALL}")
+    print(f"{Fore.MAGENTA}{Style.BRIGHT}[START] SUPERVISOR STARTING{Style.RESET_ALL}")
     print(f"{Fore.WHITE}Managing: {Fore.CYAN}main.py{Style.RESET_ALL} & {Fore.GREEN}yamatopay/bot.py{Style.RESET_ALL}")
     print(f"{Fore.YELLOW}⏰ Auto-restart every: {Fore.WHITE}{RESTART_INTERVAL_SECONDS // 3600} hours{Style.RESET_ALL}")
     print(f"{Fore.WHITE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━{Style.RESET_ALL}")
@@ -161,14 +161,14 @@ def run_supervisor():
         time.sleep(5)  # Give processes time to initialize
         
         if main_proc.poll() is not None:
-            print(f"{Fore.RED}❌ Main bot failed to start! Exit code: {main_proc.poll()}{Style.RESET_ALL}")
+            print(f"{Fore.RED}[ERROR] Main bot failed to start! Exit code: {main_proc.poll()}{Style.RESET_ALL}")
         else:
-            print(f"{Fore.GREEN}✅ Main bot started successfully{Style.RESET_ALL}")
+            print(f"{Fore.GREEN}[OK] Main bot started successfully{Style.RESET_ALL}")
             
         if pay_proc.poll() is not None:
-            print(f"{Fore.RED}❌ Payment bot failed to start! Exit code: {pay_proc.poll()}{Style.RESET_ALL}")
+            print(f"{Fore.RED}[ERROR] Payment bot failed to start! Exit code: {pay_proc.poll()}{Style.RESET_ALL}")
         else:
-            print(f"{Fore.GREEN}✅ Payment bot started successfully{Style.RESET_ALL}")
+            print(f"{Fore.GREEN}[OK] Payment bot started successfully{Style.RESET_ALL}")
 
         # Stream child outputs into status.log with prefixes
         def stream(pipe, prefix, bot_log_path, color_tag):
@@ -206,19 +206,19 @@ def run_supervisor():
                                 if any(level in clean_line for level in ['ERROR', 'CRITICAL']):
                                     formatted_line = f"{color_tag} {Fore.RED}🚨 {clean_line}{Style.RESET_ALL}"
                                 elif 'WARNING' in clean_line:
-                                    formatted_line = f"{color_tag} {Fore.YELLOW}⚠️  {clean_line}{Style.RESET_ALL}"
-                                elif any(success in clean_line for success in ['✅', 'SUCCESS']):
-                                    formatted_line = f"{color_tag} {Fore.GREEN}✅ {clean_line}{Style.RESET_ALL}"
-                                elif 'INFO' in clean_line and any(emoji in clean_line for emoji in ['🚀', '💳', '🔄', '✅', '📊', '🔵', '💡']):
+                                    formatted_line = f"{color_tag} {Fore.YELLOW}[WARNING]  {clean_line}{Style.RESET_ALL}"
+                                elif any(success in clean_line for success in ['[OK]', 'SUCCESS']):
+                                    formatted_line = f"{color_tag} {Fore.GREEN}[OK] {clean_line}{Style.RESET_ALL}"
+                                elif 'INFO' in clean_line and any(emoji in clean_line for emoji in ['[START]', '[PAYMENT]', '[SYNC]', '[OK]', '[STATS]', '🔵', '[INFO]']):
                                     formatted_line = f"{color_tag} {Fore.WHITE}{clean_line}{Style.RESET_ALL}"
                                 elif 'DEBUG' in clean_line:
                                     formatted_line = f"{color_tag} {Fore.LIGHTBLACK_EX}🔍 {clean_line}{Style.RESET_ALL}"
                                 elif 'Scheduler started' in clean_line or 'Bot is ready' in clean_line:
-                                    formatted_line = f"{color_tag} {Fore.GREEN}🎯 {clean_line}{Style.RESET_ALL}"
+                                    formatted_line = f"{color_tag} {Fore.GREEN}[TARGET] {clean_line}{Style.RESET_ALL}"
                                 elif 'Start polling' in clean_line or 'Run polling' in clean_line:
-                                    formatted_line = f"{color_tag} {Fore.MAGENTA}🔄 {clean_line}{Style.RESET_ALL}"
+                                    formatted_line = f"{color_tag} {Fore.MAGENTA}[SYNC] {clean_line}{Style.RESET_ALL}"
                                 elif 'Logged in as' in clean_line:
-                                    formatted_line = f"{color_tag} {Fore.CYAN}👤 {clean_line}{Style.RESET_ALL}"
+                                    formatted_line = f"{color_tag} {Fore.CYAN}[USER] {clean_line}{Style.RESET_ALL}"
                                 else:
                                     formatted_line = f"{color_tag} {clean_line}"
                                 print(formatted_line)
@@ -231,9 +231,9 @@ def run_supervisor():
 
         # Colorful tags for console
         MAIN_TAG_OUT = f'{Fore.CYAN}{Style.BRIGHT}[🔵 YAMATO MAIN]{Style.RESET_ALL}'
-        MAIN_TAG_ERR = f'{Fore.YELLOW}{Style.BRIGHT}[⚠️  YAMATO MAIN]{Style.RESET_ALL}'
-        PAY_TAG_OUT =  f'{Fore.GREEN}{Style.BRIGHT}[💳 YAMATO PAY ]{Style.RESET_ALL}'
-        PAY_TAG_ERR =  f'{Fore.RED}{Style.BRIGHT}[❌ YAMATO PAY ]{Style.RESET_ALL}'
+        MAIN_TAG_ERR = f'{Fore.YELLOW}{Style.BRIGHT}[[WARNING]  YAMATO MAIN]{Style.RESET_ALL}'
+        PAY_TAG_OUT =  f'{Fore.GREEN}{Style.BRIGHT}[[PAYMENT] YAMATO PAY ]{Style.RESET_ALL}'
+        PAY_TAG_ERR =  f'{Fore.RED}{Style.BRIGHT}[[ERROR] YAMATO PAY ]{Style.RESET_ALL}'
 
         t1 = threading.Thread(target=stream, args=(main_proc.stdout, 'main.py stdout', MAIN_LOG, MAIN_TAG_OUT), daemon=True)
         t2 = threading.Thread(target=stream, args=(main_proc.stderr, 'main.py stderr', MAIN_LOG, MAIN_TAG_ERR), daemon=True)
@@ -248,8 +248,8 @@ def run_supervisor():
             'yamatopay/bot.py': {'status': 'running'}
         })
         
-        print(f"{Fore.GREEN}✅ Both bots started successfully{Style.RESET_ALL}")
-        print(f"{Fore.CYAN}📊 Monitoring processes...{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}[OK] Both bots started successfully{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}[STATS] Monitoring processes...{Style.RESET_ALL}")
         print()  # Space before status line
 
         # Monitor loop until restart interval or a process exits
@@ -277,7 +277,7 @@ def run_supervisor():
                 if status_counter % 20 == 0:
                     main_stats = get_process_stats(main_proc)
                     pay_stats = get_process_stats(pay_proc)
-                    print(f"{Fore.CYAN}📊 Resource usage:{Style.RESET_ALL}")
+                    print(f"{Fore.CYAN}[STATS] Resource usage:{Style.RESET_ALL}")
                     print(f"{Fore.CYAN}   • Main bot:    {main_stats}{Style.RESET_ALL}")
                     print(f"{Fore.CYAN}   • Payment bot: {pay_stats}{Style.RESET_ALL}")
                     
@@ -286,12 +286,12 @@ def run_supervisor():
                         if main_proc.poll() is None:
                             main_mem = psutil.Process(main_proc.pid).memory_info().rss / 1024 / 1024
                             if main_mem > 500:
-                                print(f"{Fore.YELLOW}⚠️  Main bot using high memory: {main_mem:.1f}MB{Style.RESET_ALL}")
+                                print(f"{Fore.YELLOW}[WARNING]  Main bot using high memory: {main_mem:.1f}MB{Style.RESET_ALL}")
                         
                         if pay_proc.poll() is None:
                             pay_mem = psutil.Process(pay_proc.pid).memory_info().rss / 1024 / 1024
                             if pay_mem > 500:
-                                print(f"{Fore.YELLOW}⚠️  Payment bot using high memory: {pay_mem:.1f}MB{Style.RESET_ALL}")
+                                print(f"{Fore.YELLOW}[WARNING]  Payment bot using high memory: {pay_mem:.1f}MB{Style.RESET_ALL}")
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         pass
                 
@@ -384,7 +384,7 @@ def run_supervisor():
                 print(f"{Fore.GREEN}{'=' * 60}{Style.RESET_ALL}")
                 print(f"{Fore.GREEN}⏰ SCHEDULED RESTART TIME REACHED{Style.RESET_ALL}")
                 print(f"{Fore.GREEN}{'=' * 60}{Style.RESET_ALL}")
-                print(f"{Fore.CYAN}📊 Current process status before restart:{Style.RESET_ALL}")
+                print(f"{Fore.CYAN}[STATS] Current process status before restart:{Style.RESET_ALL}")
                 print(f"{Fore.CYAN}   • main.py: {'running' if main_proc.poll() is None else 'exited'}{Style.RESET_ALL}")
                 print(f"{Fore.CYAN}   • yamatopay/bot.py: {'running' if pay_proc.poll() is None else 'exited'}{Style.RESET_ALL}")
                 print(f"{Fore.CYAN}   • Total uptime: {format_time_remaining(int(current_time - start_time))}{Style.RESET_ALL}")
@@ -397,7 +397,7 @@ def run_supervisor():
             time.sleep(2)  # Check every 2 seconds for responsive updates
 
         # Terminate both and loop to restart
-        print(f"{Fore.YELLOW}🔄 Initiating graceful shutdown...{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}[SYNC] Initiating graceful shutdown...{Style.RESET_ALL}")
         
         # Terminate main bot first (usually faster to shut down)
         terminate_process(main_proc)
@@ -408,7 +408,7 @@ def run_supervisor():
         # Then terminate payment bot (may have more complex cleanup)
         terminate_process(pay_proc)
 
-        print(f"{Fore.YELLOW}{Style.BRIGHT}🔄 Restarting both bots...{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{Style.BRIGHT}[SYNC] Restarting both bots...{Style.RESET_ALL}")
         print(f"{Fore.WHITE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━{Style.RESET_ALL}")
         
         # Give extra time for Discord connections to fully close and system to clean up

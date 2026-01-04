@@ -33,7 +33,7 @@ class ChatStates(StatesGroup):
     admin_setpromo = State()
 
 # ════════════════════════════════════════════════════════════════
-# 🎯 COMMAND HANDLERS
+# [TARGET] COMMAND HANDLERS
 # ════════════════════════════════════════════════════════════════
 
 @router.message(CommandStart())
@@ -46,14 +46,14 @@ async def cmd_start(message: Message, state: FSMContext):
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"👋 **Вітаємо, {message.from_user.first_name}!**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "🎯 **Yamato Payment Bot**\n\n"
+            "[TARGET] **Yamato Payment Bot**\n\n"
             "🔹 Оберіть дію з меню нижче:\n"
-            "   💳 **Оплата** - придбати підписку\n"
+            "   [PAYMENT] **Оплата** - придбати підписку\n"
             "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
             "✨ **Після оплати ви отримаєте:**\n"
-            "   ✅ Доступ до закритої Telegram групи\n"
-            "   ✅ Доступ до Discord сервера\n"
-            "   ✅ Підтримка 24/7\n\n"
+            "   [OK] Доступ до закритої Telegram групи\n"
+            "   [OK] Доступ до Discord сервера\n"
+            "   [OK] Підтримка 24/7\n\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
         
@@ -70,35 +70,35 @@ async def cmd_start(message: Message, state: FSMContext):
         
     except Exception as e:
         logger.error(f"Error in start command for {message.from_user.id}: {e}")
-        await message.answer("❌ Сталася помилка. Спробуйте пізніше.")
+        await message.answer("[ERROR] Сталася помилка. Спробуйте пізніше.")
 
 
 # ════════════════════════════════════════════════════════════════
 # 🔘 BUTTON HANDLERS
 # ════════════════════════════════════════════════════════════════
 
-@router.message(F.text == "💳 Оплата")
+@router.message(F.text == "[PAYMENT] Оплата")
 async def main_pay(message: Message, state: FSMContext):
     """Handle payment button"""
     logger.info(f"User {message.from_user.id} clicked payment button")
     
     try:
         payment_text = (
-            "💳 **ОПЛАТА ПІДПИСКИ**\n"
+            "[PAYMENT] **ОПЛАТА ПІДПИСКИ**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             "📋 **Доступні тарифи:**\n\n"
             "🔥 **Преміум (1 місяць)** - 99₴\n"
-            "   ✅ Доступ до закритої групи\n"
-            "   ✅ Discord сервер\n"
-            "   ✅ Підтримка 24/7\n\n"
+            "   [OK] Доступ до закритої групи\n"
+            "   [OK] Discord сервер\n"
+            "   [OK] Підтримка 24/7\n\n"
             "💎 **VIP (3 місяці)** - 249₴\n"
-            "   ✅ Все з Преміум\n"
-            "   ✅ Бонуси та привілеї\n"
-            "   ✅ Приоритетна підтримка\n\n"
-            "🚀 **Elite (6 місяців)** - 449₴\n"
-            "   ✅ Все з VIP\n"
-            "   ✅ Ексклюзивний контент\n"
-            "   ✅ Персональний менеджер\n\n"
+            "   [OK] Все з Преміум\n"
+            "   [OK] Бонуси та привілеї\n"
+            "   [OK] Приоритетна підтримка\n\n"
+            "[START] **Elite (6 місяців)** - 449₴\n"
+            "   [OK] Все з VIP\n"
+            "   [OK] Ексклюзивний контент\n"
+            "   [OK] Персональний менеджер\n\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             "📞 **Підтримка:** @YamatoSupport"
         )
@@ -111,7 +111,7 @@ async def main_pay(message: Message, state: FSMContext):
             else:
                 # Fallback to simple text if keyboard creation fails
                 await message.answer(payment_text, parse_mode="Markdown")
-                await message.answer("Доступні тарифи:\n💳 Карткою: /pay_card\n🪙 USDT: /pay_usdt")
+                await message.answer("Доступні тарифи:\n[PAYMENT] Карткою: /pay_card\n🪙 USDT: /pay_usdt")
         except Exception as keyboard_error:
             logger.error(f"Error creating payment keyboard: {keyboard_error}")
             # Use basic payment selection keyboard
@@ -119,7 +119,7 @@ async def main_pay(message: Message, state: FSMContext):
         
     except Exception as e:
         logger.error(f"Error in payment handler for {message.from_user.id}: {e}")
-        await message.answer("❌ Сталася помилка. Спробуйте пізніше.")
+        await message.answer("[ERROR] Сталася помилка. Спробуйте пізніше.")
 
 
 @router.message(F.text == "⭐ Особистий кабінет")
@@ -136,13 +136,13 @@ async def personal_cabinet(message: Message, state: FSMContext):
             cabinet_text = (
                 "⭐ **ОСОБИСТИЙ КАБІНЕТ**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                f"👤 **Користувач:** {message.from_user.first_name}\n"
+                f"[USER] **Користувач:** {message.from_user.first_name}\n"
                 f"🆔 **ID:** {message.from_user.id}\n"
-                f"✅ **Статус:** Активна підписка\n\n"
-                "🎯 **Ваші можливості:**\n"
-                "   ✅ Доступ до групи\n"
-                "   ✅ Discord сервер\n"
-                "   ✅ Підтримка 24/7\n\n"
+                f"[OK] **Статус:** Активна підписка\n\n"
+                "[TARGET] **Ваші можливості:**\n"
+                "   [OK] Доступ до групи\n"
+                "   [OK] Discord сервер\n"
+                "   [OK] Підтримка 24/7\n\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             )
             await message.answer(cabinet_text, parse_mode="Markdown")
@@ -159,23 +159,23 @@ async def personal_cabinet(message: Message, state: FSMContext):
             cabinet_text = (
                 "⭐ **ОСОБИСТИЙ КАБІНЕТ**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                f"👤 **Користувач:** {message.from_user.first_name}\n"
+                f"[USER] **Користувач:** {message.from_user.first_name}\n"
                 f"🆔 **ID:** {message.from_user.id}\n"
-                f"❌ **Статус:** Немає активної підписки\n\n"
-                "💡 **Оформити підписку:**\n"
-                "   💳 Натисніть кнопку \"Оплата\"\n\n"
-                "🎯 **Переваги підписки:**\n"
-                "   ✅ Доступ до закритої групи\n"
-                "   ✅ Discord сервер\n"
-                "   ✅ Підтримка 24/7\n"
-                "   ✅ Ексклюзивний контент\n\n"
+                f"[ERROR] **Статус:** Немає активної підписки\n\n"
+                "[INFO] **Оформити підписку:**\n"
+                "   [PAYMENT] Натисніть кнопку \"Оплата\"\n\n"
+                "[TARGET] **Переваги підписки:**\n"
+                "   [OK] Доступ до закритої групи\n"
+                "   [OK] Discord сервер\n"
+                "   [OK] Підтримка 24/7\n"
+                "   [OK] Ексклюзивний контент\n\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             )
             await message.answer(cabinet_text, reply_markup=kb.keyboard_main, parse_mode="Markdown")
         
     except Exception as e:
         logger.error(f"Error in cabinet handler for {message.from_user.id}: {e}")
-        await message.answer("❌ Сталася помилка. Спробуйте пізніше.")
+        await message.answer("[ERROR] Сталася помилка. Спробуйте пізніше.")
 
 
 # ════════════════════════════════════════════════════════════════
@@ -194,7 +194,7 @@ async def handle_payment_plan(callback: CallbackQuery, state: FSMContext):
         # Get payment data
         payment_data = read_json_payment()
         if not payment_data:
-            await callback.answer("❌ Помилка завантаження тарифів")
+            await callback.answer("[ERROR] Помилка завантаження тарифів")
             return
             
         # Find selected plan
@@ -205,17 +205,17 @@ async def handle_payment_plan(callback: CallbackQuery, state: FSMContext):
                 break
                 
         if not selected_plan:
-            await callback.answer("❌ Тариф не знайдено")
+            await callback.answer("[ERROR] Тариф не знайдено")
             return
             
         # Show payment methods
         payment_method_text = (
-            f"💳 **{selected_plan['name']}**\n"
+            f"[PAYMENT] **{selected_plan['name']}**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            f"💰 **Вартість:** ${selected_plan['cost']}\n"
-            f"📅 **Тривалість:** {selected_plan['days']} днів\n\n"
+            f"[MONEY] **Вартість:** ${selected_plan['cost']}\n"
+            f"[SCHEDULE] **Тривалість:** {selected_plan['days']} днів\n\n"
             "🔸 **Оберіть спосіб оплати:**\n"
-            "   💳 Картка\n"
+            "   [PAYMENT] Картка\n"
             "   🪙 USDT криптовалюта\n\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
@@ -232,7 +232,7 @@ async def handle_payment_plan(callback: CallbackQuery, state: FSMContext):
         
     except Exception as e:
         logger.error(f"Error handling payment plan selection: {e}")
-        await callback.answer("❌ Помилка обробки тарифу")
+        await callback.answer("[ERROR] Помилка обробки тарифу")
 
 
 @router.callback_query(F.data.startswith("paymethod_"))
@@ -246,19 +246,19 @@ async def handle_payment_method(callback: CallbackQuery, state: FSMContext):
         selected_plan = state_data.get("selected_plan")
         
         if not selected_plan:
-            await callback.answer("❌ Спочатку оберіть тариф")
+            await callback.answer("[ERROR] Спочатку оберіть тариф")
             return
             
         if method == "cash":
             # Card payment
             payment_text = (
-                f"💳 **ОПЛАТА КАРТКОЮ**\n"
+                f"[PAYMENT] **ОПЛАТА КАРТКОЮ**\n"
                 f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                 f"📦 **Тариф:** {selected_plan['name']}\n"
-                f"💰 **До сплати:** ${selected_plan['cost']}\n\n"
+                f"[MONEY] **До сплати:** ${selected_plan['cost']}\n\n"
                 f"🔗 **Посилання для оплати:**\n"
                 f"{selected_plan.get('url', 'Посилання недоступне')}\n\n"
-                f"⚠️ **Після оплати:**\n"
+                f"[WARNING] **Після оплати:**\n"
                 f"1. Зробіть скріншот чеку\n"
                 f"2. Надішліть його в підтримку @YamatoSupport\n"
                 f"3. Доступ буде активовано протягом 24 годин\n\n"
@@ -272,10 +272,10 @@ async def handle_payment_method(callback: CallbackQuery, state: FSMContext):
                 f"🪙 **ОПЛАТА USDT**\n"
                 f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                 f"📦 **Тариф:** {selected_plan['name']}\n"
-                f"💰 **До сплати:** ${selected_plan['cost']} USDT\n\n"
+                f"[MONEY] **До сплати:** ${selected_plan['cost']} USDT\n\n"
                 f"📍 **Гаманець для переказу:**\n"
                 f"`{WALLET}`\n\n"
-                f"⚠️ **ВАЖЛИВО:**\n"
+                f"[WARNING] **ВАЖЛИВО:**\n"
                 f"• Відправляйте точну суму\n"
                 f"• Використовуйте мережу TRC20\n"
                 f"• Зберігайте хеш транзакції\n\n"
@@ -293,4 +293,4 @@ async def handle_payment_method(callback: CallbackQuery, state: FSMContext):
         
     except Exception as e:
         logger.error(f"Error handling payment method: {e}")
-        await callback.answer("❌ Помилка обробки способу оплати")
+        await callback.answer("[ERROR] Помилка обробки способу оплати")

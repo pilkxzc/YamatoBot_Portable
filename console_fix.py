@@ -39,13 +39,13 @@ def disable_console_interaction():
             result = kernel32.SetConsoleMode(handle, new_mode)
             
             if result:
-                print("✅ Console interaction disabled successfully")
+                print("[OK] Console interaction disabled successfully")
                 print("ℹ️  Bot will not hang when console is clicked or keys are pressed")
             else:
-                print("⚠️ Warning: Could not disable console interaction")
+                print("[WARNING] Warning: Could not disable console interaction")
                 
     except Exception as e:
-        print(f"❌ Error disabling console interaction: {e}")
+        print(f"[ERROR] Error disabling console interaction: {e}")
 
 def clear_input_buffer():
     """Очищає буфер введення консолі"""
@@ -71,7 +71,7 @@ def monitor_console():
     # Запускаємо в фоновому потоці
     monitor_thread = threading.Thread(target=monitor, daemon=True)
     monitor_thread.start()
-    print("🔄 Console buffer monitor started")
+    print("[SYNC] Console buffer monitor started")
 
 def setup_stable_console():
     """
@@ -86,7 +86,7 @@ def setup_stable_console():
     # Запускаємо моніторинг
     monitor_console()
     
-    print("✅ Console setup complete - bot should not hang")
+    print("[OK] Console setup complete - bot should not hang")
     print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
 if __name__ == "__main__":
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     # Тестування - запускаємо нескінченний цикл
     try:
         print("🧪 Testing console stability...")
-        print("⚠️  Try clicking in console or pressing keys")
+        print("[WARNING]  Try clicking in console or pressing keys")
         print("📍 Press Ctrl+C to exit")
         
         counter = 0
@@ -105,4 +105,4 @@ if __name__ == "__main__":
             time.sleep(2)
             
     except KeyboardInterrupt:
-        print("\n✅ Console test completed successfully!")
+        print("\n[OK] Console test completed successfully!")

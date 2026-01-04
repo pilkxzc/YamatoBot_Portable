@@ -214,7 +214,7 @@ async def listen_redis():
                 pubsub = redis_client.pubsub()
                 safe_print("[REDIS] Recreated Redis client after failure")
             
-            print(f"🔄 Subscribing to channel: {REDIS_CHANNEL}")
+            print(f"[SYNC] Subscribing to channel: {REDIS_CHANNEL}")
             await pubsub.subscribe(REDIS_CHANNEL)
             
             print(f"🔴 Redis listener started:")
@@ -225,7 +225,7 @@ async def listen_redis():
             # Start status checker
             status_task = asyncio.create_task(check_redis_status())
             
-            print("\n💡 Waiting for messages...\n")
+            print("\n[INFO] Waiting for messages...\n")
             
             async for message in pubsub.listen():
                 print(f"\n📨 Redis message received:")
@@ -255,14 +255,14 @@ async def listen_redis():
                             await handle_delete_user(tg_id)
                             
                     except Exception as e:
-                        print(f"❌ Error processing Redis message: {e}")
+                        print(f"[ERROR] Error processing Redis message: {e}")
                         
         except asyncio.CancelledError:
-            print("⚠️ Redis listener task was cancelled")
+            print("[WARNING] Redis listener task was cancelled")
             break
         except Exception as e:
-            print(f"❌ Redis listener error: {e}")
-            print("🔄 Reconnecting in 5 seconds...")
+            print(f"[ERROR] Redis listener error: {e}")
+            print("[SYNC] Reconnecting in 5 seconds...")
             await asyncio.sleep(5)  # Чекаємо 5 секунд перед перепідключенням
             continue
         finally:
@@ -274,7 +274,7 @@ async def listen_redis():
                     await pubsub.unsubscribe()
                     await pubsub.close()
             except Exception as e:
-                print(f"❌ Error during cleanup: {e}")
+                print(f"[ERROR] Error during cleanup: {e}")
 
 
 async def handle_new_invite(tg_id: int, max_age: int):
@@ -283,19 +283,19 @@ async def handle_new_invite(tg_id: int, max_age: int):
     
     guild = bot.get_guild(GUILD_ID)
     if not guild:
-        print(f"❌ Guild {GUILD_ID} not found")
+        print(f"[ERROR] Guild {GUILD_ID} not found")
         return
     
     text_channel = guild.text_channels[0] if guild.text_channels else None
     if not text_channel:
-        print("❌ No text channels found")
+        print("[ERROR] No text channels found")
         return
     
     try:
         # Create ОДНОРАЗОВЕ invite (max_uses=1)
-        print(f"🔄 Створюю одноразовий Discord invite для tg_id={tg_id}...")
+        print(f"[SYNC] Створюю одноразовий Discord invite для tg_id={tg_id}...")
         invite = await text_channel.create_invite(max_age=max_age, max_uses=1)
-        print(f"✅ Discord invite створено: {invite.url}")
+        print(f"[OK] Discord invite створено: {invite.url}")
         print(f"   - Code: {invite.code}")
         print(f"   - Max Age: {max_age} seconds")
         print(f"   - Max Uses: {invite.max_uses}")
@@ -303,30 +303,30 @@ async def handle_new_invite(tg_id: int, max_age: int):
         # Save to database
         async with async_session_maker() as session:
             user = await create_user(session, tg_id, invite.code, invite.url)
-            print(f"✅ Created ONE-TIME invite for tg_id={tg_id}:")
+            print(f"[OK] Created ONE-TIME invite for tg_id={tg_id}:")
             print(f"   - URL: {invite.url}")
             print(f"   - Database saved with code: {user.code}")
         
         # Send back to Redis
         print(f"📤 Відправляю invite URL назад в Redis...")
         await send_redis_message(tg_id, invite.url)
-        print(f"✅ Invite URL відправлено в Redis")
+        print(f"[OK] Invite URL відправлено в Redis")
         
     except Exception as e:
-        print(f"❌ Error creating invite: {e}")
+        print(f"[ERROR] Error creating invite: {e}")
 
 
 async def handle_delete_user(tg_id: int):
     """Handle user deletion request"""
     guild = bot.get_guild(GUILD_ID)
     if not guild:
-        print(f"❌ Guild {GUILD_ID} not found")
+        print(f"[ERROR] Guild {GUILD_ID} not found")
         return
     
     async with async_session_maker() as session:
         user = await get_user_by_tg_id(session, tg_id)
         if not user:
-            print(f"⚠️ User with tg_id={tg_id} not found in database")
+            print(f"[WARNING] User with tg_id={tg_id} not found in database")
             return
         
         # Find and kick member from Discord
@@ -337,23 +337,23 @@ async def handle_delete_user(tg_id: int):
         if member:
             try:
                 await member.kick(reason=f"Deleted via Redis command (tg_id={tg_id})")
-                print(f"✅ Kicked user {member.name} (tg_id={tg_id})")
+                print(f"[OK] Kicked user {member.name} (tg_id={tg_id})")
             except Exception as e:
-                print(f"❌ Error kicking member: {e}")
+                print(f"[ERROR] Error kicking member: {e}")
         print(f"kick link code = {user.code}")
         invite = await bot.fetch_invite(user.code)
         await invite.delete() 
         # Delete from database
         await delete_user(session, user)
-        print(f"✅ Deleted user from database (tg_id={tg_id})")
+        print(f"[OK] Deleted user from database (tg_id={tg_id})")
 
 
 # ============= Discord Events =============
 @bot.event
 async def on_ready():
     """Bot is ready"""
-    print(f"✅ Logged in as {bot.user}")
-    print(f"📊 Guilds: {len(bot.guilds)}")
+    print(f"[OK] Logged in as {bot.user}")
+    print(f"[STATS] Guilds: {len(bot.guilds)}")
     print(f"🔗 Target Guild ID: {GUILD_ID}")
     print(f"🔊 Redis channel: {REDIS_CHANNEL}")
     
@@ -363,9 +363,9 @@ async def on_ready():
     # Start Redis listener with error handling
     try:
         redis_task = bot.loop.create_task(listen_redis())
-        print("✅ Redis listener task created")
+        print("[OK] Redis listener task created")
     except Exception as e:
-        print(f"❌ Failed to create Redis listener task: {e}")
+        print(f"[ERROR] Failed to create Redis listener task: {e}")
         return
 
 
@@ -399,23 +399,23 @@ async def on_member_join(member: discord.Member):
                 # Check if this is first use
                 if user.uses == 0:
                     await update_user_name(session, user, member.name)
-                    print(f"✅ Bound name '{member.name}' to invite {invite.code}")
+                    print(f"[OK] Bound name '{member.name}' to invite {invite.code}")
                     await update_user_uses(session, user, invite.uses)
                     return
                 
                 await update_user_uses(session, user, invite.uses)
                 # Check if name matches
                 if user.name == member.name:
-                    print(f"✅ Name matches for {member.name}")
+                    print(f"[OK] Name matches for {member.name}")
                     return
                 else:
                     # Name mismatch - kick user
-                    print(f"⚠️ Name mismatch! Expected '{user.name}', got '{member.name}'")
+                    print(f"[WARNING] Name mismatch! Expected '{user.name}', got '{member.name}'")
                     try:
                         await member.kick(reason=f"Name mismatch. Expected: {user.name}")
                         safe_print(f"[KICK] Kicked {member.name} due to name mismatch")
                     except Exception as e:
-                        print(f"❌ Error kicking member: {e}")
+                        print(f"[ERROR] Error kicking member: {e}")
                     return
 
 
@@ -426,7 +426,7 @@ async def main():
     
     # Guard: check Discord token
     if not DISCORD_TOKEN:
-        print("❌ DISCORD_TOKEN is not set in .env. Please add your Discord bot token and try again.")
+        print("[ERROR] DISCORD_TOKEN is not set in .env. Please add your Discord bot token and try again.")
         return
     
     # Debug: show token info (first/last 4 chars only for security)
@@ -438,7 +438,7 @@ async def main():
     print(f"   Token format: {token_parts} dots found (expected: 2 for bot tokens)")
     
     if token_parts != 2:
-        print("⚠️  WARNING: Token format appears incorrect.")
+        print("[WARNING]  WARNING: Token format appears incorrect.")
         print("   Bot tokens have 3 parts separated by dots, like: MTIzNDU2.GaBcDe.AbCdEf-123")
         print()
         print("📋 Можливі причини:")
@@ -457,7 +457,7 @@ async def main():
         print()
     
     if not GUILD_ID:
-        print("❌ DISCORD_CHANNEL_ID is not set in .env or is invalid. Please set it to your Discord server/guild ID.")
+        print("[ERROR] DISCORD_CHANNEL_ID is not set in .env or is invalid. Please set it to your Discord server/guild ID.")
         return
     
     # Connect to Redis (real Redis or fakeredis fallback)
@@ -465,12 +465,12 @@ async def main():
     
     try:
         # Start bot
-        print(f"🔄 Attempting to connect to Discord...")
+        print(f"[SYNC] Attempting to connect to Discord...")
         
         # Create task for bot and monitoring shutdown event
         async def run_bot():
             try:
-                logger.info("🚀 Starting Discord bot connection...")
+                logger.info("[START] Starting Discord bot connection...")
                 await bot.start(DISCORD_TOKEN)
             except discord.LoginFailure as e:
                 logger.error(f"Discord login failed: {e}")
@@ -521,26 +521,26 @@ async def main():
         
         logger.info("Discord bot shutdown completed successfully")
     except discord.errors.PrivilegedIntentsRequired as e:
-        print(f"\n❌ Privileged Intents Required!")
+        print(f"\n[ERROR] Privileged Intents Required!")
         print(f"\n📋 Щоб виправити:")
         print(f"   1. Відкрийте: https://discord.com/developers/applications")
         print(f"   2. Виберіть вашу аплікацію")
         print(f"   3. Перейдіть у розділ 'Bot' (ліва панель)")
         print(f"   4. Прокрутіть до 'Privileged Gateway Intents'")
         print(f"   5. Увімкніть:")
-        print(f"      ✅ SERVER MEMBERS INTENT (обов'язково для on_member_join)")
-        print(f"      ✅ MESSAGE CONTENT INTENT (якщо бот читає повідомлення)")
+        print(f"      [OK] SERVER MEMBERS INTENT (обов'язково для on_member_join)")
+        print(f"      [OK] MESSAGE CONTENT INTENT (якщо бот читає повідомлення)")
         print(f"   6. Збережіть зміни")
         print(f"   7. Перезапустіть бота")
         return
     except Exception as e:
-        print(f"\n❌ Failed to connect: {e}")
+        print(f"\n[ERROR] Failed to connect: {e}")
         raise
     finally:
-        print("🔄 Discord bot cleanup started...")
+        print("[SYNC] Discord bot cleanup started...")
         # Cleanup
         if redis_client:
-            print("🔄 Closing Redis connection...")
+            print("[SYNC] Closing Redis connection...")
             try:
                 if hasattr(redis_client, 'aclose'):
                     await redis_client.aclose()
@@ -549,13 +549,13 @@ async def main():
             except Exception as e:
                 print(f"Warning: Redis cleanup error: {e}")
         
-        print("🔄 Disposing database engine...")
+        print("[SYNC] Disposing database engine...")
         try:
             await engine.dispose()
         except Exception as e:
             print(f"Warning: Database cleanup error: {e}")
         
-        print("🔄 Closing Discord bot...")
+        print("[SYNC] Closing Discord bot...")
         try:
             if not bot.is_closed():
                 await bot.close()
@@ -564,7 +564,7 @@ async def main():
             
         # Give extra time for cleanup
         await asyncio.sleep(2)
-        print("✅ Discord bot cleanup completed")
+        print("[OK] Discord bot cleanup completed")
 
 
 # ============= Graceful Shutdown Handler =============
@@ -584,13 +584,13 @@ else:  # Windows
 
 
 if __name__ == "__main__":
-    print("🚀 Starting Discord bot with graceful shutdown support...")
+    print("[START] Starting Discord bot with graceful shutdown support...")
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
         print("🛑 Discord bot shutdown via keyboard interrupt")
     except Exception as e:
-        print(f"❌ Discord bot error: {e}")
+        print(f"[ERROR] Discord bot error: {e}")
         sys.exit(1)
     finally:
-        print("✅ Discord bot shutdown complete")
+        print("[OK] Discord bot shutdown complete")

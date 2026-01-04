@@ -80,14 +80,14 @@ def main():
                     print(output.strip())
                     
         except KeyboardInterrupt:
-            print("\\n⚠️ Stopping bots...")
+            print("\\n[WARNING] Stopping bots...")
             process.terminate()
             process.wait()
             
     except Exception as e:
-        print(f"❌ Error starting bots: {e}")
+        print(f"[ERROR] Error starting bots: {e}")
     
-    print("\\n✅ Launcher finished")
+    print("\\n[OK] Launcher finished")
 
 if __name__ == "__main__":
     main()

@@ -4,7 +4,10 @@ aiohttp==3.10.11
 aiosqlite==0.20.0
 
 # Discord integration
-discord.py==2.4.0
+discord.py==2.3.2
+
+# For Python 3.13 compatibility - audioop replacement
+pyaudio; python_version >= '3.13'
 
 # Web server for webhooks
 fastapi==0.115.6

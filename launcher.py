@@ -1,5 +1,5 @@
 """
-🚀 YAMATO BOT ECOSYSTEM LAUNCHER
+[START] YAMATO BOT ECOSYSTEM LAUNCHER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Універсальний запуск всієї екосистеми ботів
 З LIVE ЛОГАМИ та моніторингом
@@ -40,7 +40,7 @@ ENV_FILE = REPO_ROOT / '.env'
 def print_header():
     """Виводить заголовок"""
     print(f"\n{Fore.MAGENTA}{Style.BRIGHT}{'=' * 70}{Style.RESET_ALL}")
-    print(f"{Fore.CYAN}{Style.BRIGHT}🚀 YAMATO BOT ECOSYSTEM LAUNCHER{Style.RESET_ALL}")
+    print(f"{Fore.CYAN}{Style.BRIGHT}[START] YAMATO BOT ECOSYSTEM LAUNCHER{Style.RESET_ALL}")
     print(f"{Fore.MAGENTA}{Style.BRIGHT}{'=' * 70}{Style.RESET_ALL}\n")
     print(f"{Fore.WHITE}⏰ Запуск: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}{Style.RESET_ALL}\n")
 
@@ -50,10 +50,10 @@ def check_python():
     print(f"{Fore.CYAN}🔍 Перевірка Python...{Style.RESET_ALL}")
     
     version = sys.version_info
-    print(f"   ✅ Python {version.major}.{version.minor}.{version.micro}")
+    print(f"   [OK] Python {version.major}.{version.minor}.{version.micro}")
     
     if version.major < 3 or (version.major == 3 and version.minor < 10):
-        print(f"{Fore.RED}   ❌ ПОМИЛКА: Потрібен Python 3.10 або вище!{Style.RESET_ALL}")
+        print(f"{Fore.RED}   [ERROR] ПОМИЛКА: Потрібен Python 3.10 або вище!{Style.RESET_ALL}")
         print(f"{Fore.YELLOW}   📥 Завантажте з: https://www.python.org/downloads/{Style.RESET_ALL}")
         return False
     
@@ -65,14 +65,14 @@ def check_env_file():
     print(f"\n{Fore.CYAN}🔍 Перевірка .env файлу...{Style.RESET_ALL}")
     
     if not ENV_FILE.exists():
-        print(f"{Fore.RED}   ❌ Файл .env не знайдено!{Style.RESET_ALL}")
+        print(f"{Fore.RED}   [ERROR] Файл .env не знайдено!{Style.RESET_ALL}")
         print(f"{Fore.YELLOW}   📝 Створіть файл .env з наступними параметрами:{Style.RESET_ALL}")
         print(f"{Fore.WHITE}      ttoken=YOUR_TELEGRAM_BOT_TOKEN{Style.RESET_ALL}")
         print(f"{Fore.WHITE}      ttoken_payment=YOUR_PAYMENT_BOT_TOKEN (опціонально){Style.RESET_ALL}")
         print(f"{Fore.WHITE}      discord_token=YOUR_DISCORD_BOT_TOKEN (опціонально){Style.RESET_ALL}")
         return False
     
-    print(f"   ✅ Файл .env знайдено")
+    print(f"   [OK] Файл .env знайдено")
     
     # Перевіряємо основні токени
     from dotenv import load_dotenv
@@ -80,10 +80,10 @@ def check_env_file():
     
     ttoken = os.getenv("ttoken")
     if not ttoken:
-        print(f"{Fore.YELLOW}   ⚠️  Токен Telegram (ttoken) не знайдено в .env{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}   [WARNING]  Токен Telegram (ttoken) не знайдено в .env{Style.RESET_ALL}")
         return False
     
-    print(f"   ✅ Telegram токен знайдено")
+    print(f"   [OK] Telegram токен знайдено")
     return True
 
 
@@ -103,13 +103,13 @@ def check_dependencies():
     for package in required_packages:
         try:
             __import__(package.replace('-', '_'))
-            print(f"   ✅ {package}")
+            print(f"   [OK] {package}")
         except ImportError:
-            print(f"   ❌ {package} - НЕ ВСТАНОВЛЕНО")
+            print(f"   [ERROR] {package} - НЕ ВСТАНОВЛЕНО")
             missing.append(package)
     
     if missing:
-        print(f"\n{Fore.YELLOW}⚠️  Відсутні пакети: {', '.join(missing)}{Style.RESET_ALL}")
+        print(f"\n{Fore.YELLOW}[WARNING]  Відсутні пакети: {', '.join(missing)}{Style.RESET_ALL}")
         
         if REQUIREMENTS.exists():
             print(f"\n{Fore.CYAN}📦 Встановлюю залежності...{Style.RESET_ALL}")
@@ -120,14 +120,14 @@ def check_dependencies():
             )
             
             if result.returncode == 0:
-                print(f"{Fore.GREEN}✅ Залежності успішно встановлено!{Style.RESET_ALL}")
+                print(f"{Fore.GREEN}[OK] Залежності успішно встановлено!{Style.RESET_ALL}")
                 return True
             else:
-                print(f"{Fore.RED}❌ Помилка встановлення залежностей:{Style.RESET_ALL}")
+                print(f"{Fore.RED}[ERROR] Помилка встановлення залежностей:{Style.RESET_ALL}")
                 print(result.stderr)
                 return False
         else:
-            print(f"{Fore.RED}❌ Файл requirements.txt не знайдено!{Style.RESET_ALL}")
+            print(f"{Fore.RED}[ERROR] Файл requirements.txt не знайдено!{Style.RESET_ALL}")
             return False
     
     return True
@@ -141,7 +141,7 @@ def check_database():
     
     if db_file.exists():
         size_mb = db_file.stat().st_size / 1024 / 1024
-        print(f"   ✅ База даних знайдена ({size_mb:.2f} MB)")
+        print(f"   [OK] База даних знайдена ({size_mb:.2f} MB)")
     else:
         print(f"   ℹ️  База даних буде створена автоматично")
     
@@ -151,14 +151,14 @@ def check_database():
 def show_menu():
     """Показує меню вибору режиму запуску"""
     print(f"\n{Fore.CYAN}{'─' * 70}{Style.RESET_ALL}")
-    print(f"{Fore.WHITE}{Style.BRIGHT}🎯 ОБЕРІТЬ РЕЖИМ ЗАПУСКУ:{Style.RESET_ALL}\n")
+    print(f"{Fore.WHITE}{Style.BRIGHT}[TARGET] ОБЕРІТЬ РЕЖИМ ЗАПУСКУ:{Style.RESET_ALL}\n")
     print(f"{Fore.GREEN}[1]{Style.RESET_ALL} 🤖 Основний режим (main.py)")
     print(f"    Запускає всі 3 боти: Telegram Main, Discord, YamatoPay")
     print()
     print(f"{Fore.GREEN}[2]{Style.RESET_ALL} 👁️  Режим супервізора (supervisor.py)")
     print(f"    Автоматичний перезапуск кожні 6 годин + моніторинг")
     print()
-    print(f"{Fore.GREEN}[3]{Style.RESET_ALL} 📊 Перевірка статусу")
+    print(f"{Fore.GREEN}[3]{Style.RESET_ALL} [STATS] Перевірка статусу")
     print(f"    Показує інформацію про систему")
     print()
     print(f"{Fore.YELLOW}[0]{Style.RESET_ALL} 🚪 Вихід")
@@ -169,7 +169,7 @@ def show_menu():
             choice = input(f"\n{Fore.WHITE}Ваш вибір: {Style.RESET_ALL}").strip()
             if choice in ['0', '1', '2', '3']:
                 return choice
-            print(f"{Fore.RED}❌ Невірний вибір! Введіть 0, 1, 2 або 3{Style.RESET_ALL}")
+            print(f"{Fore.RED}[ERROR] Невірний вибір! Введіть 0, 1, 2 або 3{Style.RESET_ALL}")
         except KeyboardInterrupt:
             print(f"\n{Fore.YELLOW}👋 Вихід...{Style.RESET_ALL}")
             return '0'
@@ -178,10 +178,10 @@ def show_menu():
 def run_main():
     """Запускає main.py з live логами"""
     print(f"\n{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}")
-    print(f"{Fore.GREEN}{Style.BRIGHT}🚀 ЗАПУСК ОСНОВНОГО РЕЖИМУ З LIVE ЛОГАМИ{Style.RESET_ALL}")
+    print(f"{Fore.GREEN}{Style.BRIGHT}[START] ЗАПУСК ОСНОВНОГО РЕЖИМУ З LIVE ЛОГАМИ{Style.RESET_ALL}")
     print(f"{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}\n")
     print(f"{Fore.CYAN}📍 Запускаються всі боти одночасно...{Style.RESET_ALL}")
-    print(f"{Fore.YELLOW}💡 Натисніть Ctrl+C для зупинки{Style.RESET_ALL}\n")
+    print(f"{Fore.YELLOW}[INFO] Натисніть Ctrl+C для зупинки{Style.RESET_ALL}\n")
     print(f"{Fore.CYAN}{'─' * 70}{Style.RESET_ALL}\n")
     
     try:
@@ -218,7 +218,7 @@ def run_main():
         except:
             process.kill()
     except Exception as e:
-        print(f"\n{Fore.RED}❌ Помилка запуску: {e}{Style.RESET_ALL}")
+        print(f"\n{Fore.RED}[ERROR] Помилка запуску: {e}{Style.RESET_ALL}")
 
 
 def run_supervisor():
@@ -227,7 +227,7 @@ def run_supervisor():
     print(f"{Fore.GREEN}{Style.BRIGHT}👁️  ЗАПУСК РЕЖИМУ СУПЕРВІЗОРА З LIVE ЛОГАМИ{Style.RESET_ALL}")
     print(f"{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}\n")
     print(f"{Fore.CYAN}📍 Моніторинг та автоматичний перезапуск кожні 6 годин...{Style.RESET_ALL}")
-    print(f"{Fore.YELLOW}💡 Натисніть Ctrl+C для зупинки{Style.RESET_ALL}\n")
+    print(f"{Fore.YELLOW}[INFO] Натисніть Ctrl+C для зупинки{Style.RESET_ALL}\n")
     print(f"{Fore.CYAN}{'─' * 70}{Style.RESET_ALL}\n")
     
     try:
@@ -263,7 +263,7 @@ def run_supervisor():
         except:
             process.kill()
     except Exception as e:
-        print(f"\n{Fore.RED}❌ Помилка запуску супервізора: {e}{Style.RESET_ALL}")
+        print(f"\n{Fore.RED}[ERROR] Помилка запуску супервізора: {e}{Style.RESET_ALL}")
 
 
 def _format_log_line(line: str) -> str:
@@ -279,19 +279,19 @@ def _format_log_line(line: str) -> str:
     line_lower = line.lower()
     
     # Критичні помилки
-    if 'error' in line_lower or 'critical' in line_lower or '❌' in line:
+    if 'error' in line_lower or 'critical' in line_lower or '[ERROR]' in line:
         return f"{Fore.RED}{Style.BRIGHT}🚨 {line}{Style.RESET_ALL}"
     
     # Попередження
-    elif 'warning' in line_lower or 'warn' in line_lower or '⚠️' in line:
-        return f"{Fore.YELLOW}⚠️  {line}{Style.RESET_ALL}"
+    elif 'warning' in line_lower or 'warn' in line_lower or '[WARNING]' in line:
+        return f"{Fore.YELLOW}[WARNING]  {line}{Style.RESET_ALL}"
     
     # Успішні операції
-    elif any(marker in line for marker in ['✅', 'success', 'completed', 'ready']):
-        return f"{Fore.GREEN}✅ {line}{Style.RESET_ALL}"
+    elif any(marker in line for marker in ['[OK]', 'success', 'completed', 'ready']):
+        return f"{Fore.GREEN}[OK] {line}{Style.RESET_ALL}"
     
     # Важлива інформація
-    elif any(marker in line for marker in ['🚀', '💳', '🤖', '📡', 'starting', 'bot']):
+    elif any(marker in line for marker in ['[START]', '[PAYMENT]', '🤖', '📡', 'starting', 'bot']):
         return f"{Fore.CYAN}{Style.BRIGHT}{line}{Style.RESET_ALL}"
     
     # Keep-alive статус
@@ -300,7 +300,7 @@ def _format_log_line(line: str) -> str:
     
     # Синхронізація Supabase
     elif 'supabase' in line_lower or 'sync' in line_lower:
-        return f"{Fore.MAGENTA}🔄 {line}{Style.RESET_ALL}"
+        return f"{Fore.MAGENTA}[SYNC] {line}{Style.RESET_ALL}"
     
     # Підключення/відключення
     elif 'connect' in line_lower or 'disconnect' in line_lower:
@@ -308,11 +308,11 @@ def _format_log_line(line: str) -> str:
     
     # Користувачі
     elif 'user' in line_lower and ('joined' in line_lower or 'left' in line_lower):
-        return f"{Fore.CYAN}👤 {line}{Style.RESET_ALL}"
+        return f"{Fore.CYAN}[USER] {line}{Style.RESET_ALL}"
     
     # Платежі
     elif 'payment' in line_lower or 'transaction' in line_lower:
-        return f"{Fore.YELLOW}💰 {line}{Style.RESET_ALL}"
+        return f"{Fore.YELLOW}[MONEY] {line}{Style.RESET_ALL}"
     
     # DEBUG повідомлення
     elif 'debug' in line_lower:
@@ -330,7 +330,7 @@ def _format_log_line(line: str) -> str:
 def show_status():
     """Показує статус системи"""
     print(f"\n{Fore.CYAN}{'=' * 70}{Style.RESET_ALL}")
-    print(f"{Fore.CYAN}{Style.BRIGHT}📊 СТАТУС СИСТЕМИ{Style.RESET_ALL}")
+    print(f"{Fore.CYAN}{Style.BRIGHT}[STATS] СТАТУС СИСТЕМИ{Style.RESET_ALL}")
     print(f"{Fore.CYAN}{'=' * 70}{Style.RESET_ALL}\n")
     
     # Перевірка файлів
@@ -354,9 +354,9 @@ def show_status():
                 size_str = f"{size / 1024:.2f} KB"
             else:
                 size_str = f"{size} B"
-            print(f"   ✅ {name:<25} ({size_str})")
+            print(f"   [OK] {name:<25} ({size_str})")
         else:
-            print(f"   ❌ {name:<25} НЕ ЗНАЙДЕНО")
+            print(f"   [ERROR] {name:<25} НЕ ЗНАЙДЕНО")
     
     # Перевірка конфігурації
     print(f"\n{Fore.WHITE}⚙️  Конфігурація:{Style.RESET_ALL}")
@@ -373,9 +373,9 @@ def show_status():
         for name, token in tokens.items():
             if token:
                 masked = token[:8] + '...' + token[-4:] if len(token) > 12 else '***'
-                print(f"   ✅ {name:<20} {masked}")
+                print(f"   [OK] {name:<20} {masked}")
             else:
-                print(f"   ❌ {name:<20} НЕ НАЛАШТОВАНО")
+                print(f"   [ERROR] {name:<20} НЕ НАЛАШТОВАНО")
         
         # Перевірка Supabase
         print(f"\n{Fore.WHITE}🔗 Supabase:{Style.RESET_ALL}")
@@ -384,17 +384,17 @@ def show_status():
         supabase_sync = os.getenv('ENABLE_SUPABASE_SYNC', 'false').lower() == 'true'
         
         if supabase_url:
-            print(f"   ✅ URL: {supabase_url}")
+            print(f"   [OK] URL: {supabase_url}")
         else:
-            print(f"   ❌ URL: НЕ НАЛАШТОВАНО")
+            print(f"   [ERROR] URL: НЕ НАЛАШТОВАНО")
         
         if supabase_key:
             masked_key = supabase_key[:15] + '...' + supabase_key[-10:]
-            print(f"   ✅ Key: {masked_key}")
+            print(f"   [OK] Key: {masked_key}")
         else:
-            print(f"   ❌ Key: НЕ НАЛАШТОВАНО")
+            print(f"   [ERROR] Key: НЕ НАЛАШТОВАНО")
         
-        status_icon = "✅" if supabase_sync else "❌"
+        status_icon = "[OK]" if supabase_sync else "[ERROR]"
         status_text = "УВІМКНЕНО" if supabase_sync else "ВИМКНЕНО"
         print(f"   {status_icon} Sync: {status_text}")
     
@@ -405,7 +405,7 @@ def show_status():
             with open(status_file, 'r', encoding='utf-8') as f:
                 status_data = json.load(f)
             
-            print(f"\n{Fore.WHITE}📊 Останній статус ботів:{Style.RESET_ALL}")
+            print(f"\n{Fore.WHITE}[STATS] Останній статус ботів:{Style.RESET_ALL}")
             timestamp = status_data.get('timestamp', 'Невідомо')
             print(f"   Оновлено: {timestamp}")
             
@@ -420,7 +420,7 @@ def show_status():
                 print(f"   yamatopay: {pay_status} (uptime: {uptime}s)")
                 
         except Exception as e:
-            print(f"\n{Fore.YELLOW}⚠️  Не вдалось прочитати status.json: {e}{Style.RESET_ALL}")
+            print(f"\n{Fore.YELLOW}[WARNING]  Не вдалось прочитати status.json: {e}{Style.RESET_ALL}")
     
     print(f"\n{Fore.CYAN}{'─' * 70}{Style.RESET_ALL}")
     input(f"\n{Fore.WHITE}Натисніть Enter для продовження...{Style.RESET_ALL}")
@@ -442,7 +442,7 @@ def main():
     for name, check_func in checks:
         if not check_func():
             all_ok = False
-            print(f"\n{Fore.RED}❌ Помилка перевірки: {name}{Style.RESET_ALL}")
+            print(f"\n{Fore.RED}[ERROR] Помилка перевірки: {name}{Style.RESET_ALL}")
             break
     
     if not all_ok:
@@ -454,7 +454,7 @@ def main():
         return
     
     print(f"\n{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}")
-    print(f"{Fore.GREEN}{Style.BRIGHT}✅ ВСІ ПЕРЕВІРКИ ПРОЙДЕНО{Style.RESET_ALL}")
+    print(f"{Fore.GREEN}{Style.BRIGHT}[OK] ВСІ ПЕРЕВІРКИ ПРОЙДЕНО{Style.RESET_ALL}")
     print(f"{Fore.GREEN}{'=' * 70}{Style.RESET_ALL}")
     
     # Головний цикл меню
@@ -478,6 +478,6 @@ if __name__ == '__main__':
     except KeyboardInterrupt:
         print(f"\n\n{Fore.YELLOW}👋 Вихід через Ctrl+C{Style.RESET_ALL}\n")
     except Exception as e:
-        print(f"\n\n{Fore.RED}❌ Критична помилка: {e}{Style.RESET_ALL}\n")
+        print(f"\n\n{Fore.RED}[ERROR] Критична помилка: {e}{Style.RESET_ALL}\n")
         import traceback
         traceback.print_exc()

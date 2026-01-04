@@ -1,5 +1,5 @@
 """
-💳 Yamato Payment Bot
+[PAYMENT] Yamato Payment Bot
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Платіжний бот для обробки оплат та підписок
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -40,17 +40,17 @@ async def keep_alive(bot: Bot):
             # Проверяем, что бот действительно отвечает
             try:
                 me = await asyncio.wait_for(bot.get_me(), timeout=5.0)
-                print(f"💳💓 Payment bot keep-alive OK: @{me.username} ({datetime.now().strftime('%H:%M:%S')})")
+                print(f"[PAYMENT]💓 Payment bot keep-alive OK: @{me.username} ({datetime.now().strftime('%H:%M:%S')})")
                 consecutive_failures = 0  # Сбрасываем счетчик при успехе
             except asyncio.TimeoutError:
                 consecutive_failures += 1
-                print(f"⚠️ Payment bot keep-alive timeout ({consecutive_failures}/{max_failures})")
+                print(f"[WARNING] Payment bot keep-alive timeout ({consecutive_failures}/{max_failures})")
                 if consecutive_failures >= max_failures:
-                    print(f"❌ Payment bot не отвечает {max_failures} раз подряд!")
+                    print(f"[ERROR] Payment bot не отвечает {max_failures} раз подряд!")
                     break
             except Exception as check_error:
                 consecutive_failures += 1
-                print(f"⚠️ Payment bot keep-alive check error ({consecutive_failures}/{max_failures}): {check_error}")
+                print(f"[WARNING] Payment bot keep-alive check error ({consecutive_failures}/{max_failures}): {check_error}")
                 if consecutive_failures >= max_failures:
                     break
                     
@@ -58,11 +58,11 @@ async def keep_alive(bot: Bot):
             print("🛑 Payment bot keep-alive cancelled")
             break
         except Exception as e:
-            print(f"❌ Payment bot keep-alive error: {e}")
+            print(f"[ERROR] Payment bot keep-alive error: {e}")
             break
 
 def signal_handler(signum, frame):
-    print(f"💳 Payment bot received signal {signum}, initiating graceful shutdown...")
+    print(f"[PAYMENT] Payment bot received signal {signum}, initiating graceful shutdown...")
     shutdown_event.set()
 
 # Register signal handlers after imports
@@ -109,14 +109,14 @@ logging.getLogger("aiogram").setLevel(logging.DEBUG)
 logging.getLogger("aiogram.event").setLevel(logging.DEBUG)
 
 # ════════════════════════════════════════════════════════════════
-# 🚀 MAIN BOT FUNCTION
+# [START] MAIN BOT FUNCTION
 # ════════════════════════════════════════════════════════════════
 
 async def main():
     """Initialize and run the payment bot"""
     
     logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-    logger.info("💳 Yamato Payment Bot Starting...")
+    logger.info("[PAYMENT] Yamato Payment Bot Starting...")
     logger.info(f"⏰ Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
     
@@ -125,21 +125,21 @@ async def main():
     
     # Validate token
     if not TTOKEN:
-        logger.error("❌ No Telegram token found! Check ttoken or ttoken_payment in .env")
+        logger.error("[ERROR] No Telegram token found! Check ttoken or ttoken_payment in .env")
         return
     
-    logger.info(f"✅ Using token: {TTOKEN[:10]}...")
+    logger.info(f"[OK] Using token: {TTOKEN[:10]}...")
     
     # ────────────────────────────────────────────────────────────
     # 🔧 Initialize Database
     # ────────────────────────────────────────────────────────────
-    logger.info("🗄️  Initializing database...")
+    logger.info("[DATABASE]  Initializing database...")
     await async_main()
-    logger.info("✅ Database ready")
+    logger.info("[OK] Database ready")
     
     # Initialize bot synchronization service (commented out for now)
     # await init_sync_service()
-    # logger.info("🔄 Bot synchronization service initialized")
+    # logger.info("[SYNC] Bot synchronization service initialized")
     
     # ────────────────────────────────────────────────────────────
     # 🤖 Initialize Bot
@@ -158,15 +158,15 @@ async def main():
         bot.session._connector._keepalive_timeout = 30
     storage = MemoryStorage()
     dp = Dispatcher(storage=storage)
-    logger.info("✅ Bot instance created")
+    logger.info("[OK] Bot instance created")
     
     # ────────────────────────────────────────────────────────────
-    # 📅 Initialize Schedulers
+    # [SCHEDULE] Initialize Schedulers
     # ────────────────────────────────────────────────────────────
-    logger.info("📅 Setting up schedulers...")
+    logger.info("[SCHEDULE] Setting up schedulers...")
     scheduler = UserExpirationScheduler(bot)
     scheduler_notification = UserNotification(bot)
-    logger.info("✅ Schedulers configured")
+    logger.info("[OK] Schedulers configured")
     
     # ────────────────────────────────────────────────────────────
     # 🔌 Setup Handlers and Middleware
@@ -183,39 +183,39 @@ async def main():
     # Очищаємо webhook
     await bot.delete_webhook(drop_pending_updates=True)
     
-    logger.info("✅ Handlers and middleware connected")
+    logger.info("[OK] Handlers and middleware connected")
     
     # Тестуємо бота
     logger.info("🧪 Testing bot configuration...")
     me = await bot.get_me()
-    logger.info(f"✅ Bot @{me.username} (ID: {me.id}) is ready")
+    logger.info(f"[OK] Bot @{me.username} (ID: {me.id}) is ready")
     
     # ────────────────────────────────────────────────────────────
-    # 💰 Initialize Payment Systems
+    # [MONEY] Initialize Payment Systems
     # ────────────────────────────────────────────────────────────
-    logger.info("💰 Starting payment listeners...")
+    logger.info("[MONEY] Starting payment listeners...")
     payment_listener = PaymentListener(bot)
     await payment_listener.start()
-    logger.info("✅ Payment listener started")
+    logger.info("[OK] Payment listener started")
     
     logger.info("🪙 Starting USDT tracker...")
     payment_tracker = PaymentTrackerUSDT(wallet="address")
     payment_tracker.start()
     bot.session.payment_tracker = payment_tracker
-    logger.info("✅ USDT tracker started")
+    logger.info("[OK] USDT tracker started")
     
     # ────────────────────────────────────────────────────────────
-    # 🎯 Start Bot Polling
+    # [TARGET] Start Bot Polling
     # ────────────────────────────────────────────────────────────
     try:
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        logger.info("🎯 Starting schedulers...")
+        logger.info("[TARGET] Starting schedulers...")
         await scheduler.start()
         await scheduler_notification.start()
-        logger.info("✅ Schedulers running")
+        logger.info("[OK] Schedulers running")
         
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        logger.info("🚀 Bot is ready! Starting polling...")
+        logger.info("[START] Bot is ready! Starting polling...")
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         
         # Add periodic health check with deadlock detection
@@ -223,13 +223,13 @@ async def main():
             try:
                 # Quick timeout for health check
                 me = await asyncio.wait_for(bot.get_me(), timeout=10.0)
-                logger.info(f"🔄 Payment bot health check passed: {me.username}")
+                logger.info(f"[SYNC] Payment bot health check passed: {me.username}")
                 return True
             except asyncio.TimeoutError:
-                logger.warning(f"⚠️ Payment bot health check timeout - possible deadlock")
+                logger.warning(f"[WARNING] Payment bot health check timeout - possible deadlock")
                 return False
             except Exception as e:
-                logger.error(f"❌ Payment bot health check failed: {e}")
+                logger.error(f"[ERROR] Payment bot health check failed: {e}")
                 return False
         
         # Schedule health checks every 5 minutes
@@ -257,7 +257,7 @@ async def main():
             
             while not shutdown_event.is_set() and retry_count < max_retries:
                 try:
-                    logger.info(f"🚀 Starting polling (attempt {retry_count + 1})...")
+                    logger.info(f"[START] Starting polling (attempt {retry_count + 1})...")
                     polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
                     await polling_task
                     break  # Normal exit
@@ -266,7 +266,7 @@ async def main():
                     break
                 except Exception as e:
                     retry_count += 1
-                    logger.error(f"❌ Polling error (attempt {retry_count}/{max_retries}): {e}")
+                    logger.error(f"[ERROR] Polling error (attempt {retry_count}/{max_retries}): {e}")
                     
                     # Cancel current polling task if it exists
                     if polling_task and not polling_task.done():
@@ -281,13 +281,13 @@ async def main():
                         logger.info(f"⏳ Retrying in {wait_time} seconds...")
                         await asyncio.sleep(wait_time)
                     else:
-                        logger.error(f"❌ Max retries reached or shutdown requested")
+                        logger.error(f"[ERROR] Max retries reached or shutdown requested")
                         break
         
         try:
             # Запускаем keep-alive в фоне
             keep_alive_task = asyncio.create_task(keep_alive(bot))
-            logger.info("💳💓 Payment keep-alive task started")
+            logger.info("[PAYMENT]💓 Payment keep-alive task started")
             
             # Start polling with restart capability
             await start_polling_with_restart()
@@ -303,20 +303,20 @@ async def main():
         health_task.cancel()
         
     except KeyboardInterrupt:
-        logger.info("\n⚠️  Received shutdown signal...")
+        logger.info("\n[WARNING]  Received shutdown signal...")
     except Exception as e:
-        logger.error(f"❌ Error in main loop: {e}", exc_info=True)
+        logger.error(f"[ERROR] Error in main loop: {e}", exc_info=True)
     finally:
         # ────────────────────────────────────────────────────────
-        # 🧹 Cleanup
+        # [CLEANUP] Cleanup
         # ────────────────────────────────────────────────────────
-        logger.info("🧹 Cleaning up...")
+        logger.info("[CLEANUP] Cleaning up...")
         await scheduler.stop()
         await payment_listener.stop()
         await bot.session.close()
         if hasattr(bot.session, 'payment_tracker'):
             await bot.session.payment_tracker.close()
-        logger.info("✅ Cleanup complete")
+        logger.info("[OK] Cleanup complete")
         logger.info("👋 Goodbye!")
 
 # ════════════════════════════════════════════════════════════════

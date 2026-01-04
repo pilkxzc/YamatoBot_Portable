@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncAttrs, async_sessionmaker, create_async_
 import os
 
 # ════════════════════════════════════════════════════════════════
-# 🗄️ SHARED DATABASE PATH
+# [DATABASE] SHARED DATABASE PATH
 # ════════════════════════════════════════════════════════════════
 # Шлях до спільної БД - ДВА рівні вгору від цього файлу
 # yamatopay/database/models.py -> yamatopay/ -> yamato_voronka/ -> db.sqlite3
@@ -15,8 +15,8 @@ yamatopay_dir = os.path.dirname(current_dir)  # yamatopay/
 project_root = os.path.dirname(yamatopay_dir)  # yamato_voronka/
 DB_PATH = os.path.join(project_root, "db.sqlite3")
 
-print(f"🗄️  Database path: {DB_PATH}")
-print(f"✅ Exists: {os.path.exists(DB_PATH)}")
+print(f"[DATABASE]  Database path: {DB_PATH}")
+print(f"[OK] Exists: {os.path.exists(DB_PATH)}")
 
 engine = create_async_engine(url=f"sqlite+aiosqlite:///{DB_PATH}")
 async_session = async_sessionmaker(engine)

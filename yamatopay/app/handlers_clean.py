@@ -44,7 +44,7 @@ def timeout_handler(timeout_seconds=30):
                 # Try to send error message to user if possible
                 if args and hasattr(args[0], 'answer'):
                     try:
-                        await args[0].answer("⚠️ Операция заняла слишком много времени. Попробуйте позже.")
+                        await args[0].answer("[WARNING] Операция заняла слишком много времени. Попробуйте позже.")
                     except:
                         pass
                 raise
@@ -53,7 +53,7 @@ def timeout_handler(timeout_seconds=30):
                 # Try to send error message to user if possible
                 if args and hasattr(args[0], 'answer'):
                     try:
-                        await args[0].answer("❌ Произошла ошибка. Попробуйте позже.")
+                        await args[0].answer("[ERROR] Произошла ошибка. Попробуйте позже.")
                     except:
                         pass
                 raise
@@ -81,7 +81,7 @@ class ChatStates(StatesGroup):
     admin_setpromo = State()
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 🚀 ОСНОВНЫЕ ХЕНДЛЕРЫ
+# [START] ОСНОВНЫЕ ХЕНДЛЕРЫ
 # ═══════════════════════════════════════════════════════════════════════════
 
 @router.message(CommandStart())
@@ -94,14 +94,14 @@ async def cmd_start(message: Message, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"👋 **Вітаємо, {message.from_user.first_name}!**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        "🎯 **Yamato Payment Bot**\n\n"
+        "[TARGET] **Yamato Payment Bot**\n\n"
         "🔹 Оберіть дію з меню нижче:\n"
-        "   💳 **Оплата** - придбати підписку\n"
+        "   [PAYMENT] **Оплата** - придбати підписку\n"
         "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
         "✨ **Після оплати ви отримаєте:**\n"
-        "   ✅ Доступ до закритої Telegram групи\n"
-        "   ✅ Доступ до Discord сервера\n"
-        "   ✅ Підтримка 24/7\n\n"
+        "   [OK] Доступ до закритої Telegram групи\n"
+        "   [OK] Доступ до Discord сервера\n"
+        "   [OK] Підтримка 24/7\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     )
     
@@ -128,7 +128,7 @@ async def cmd_start(message: Message, state: FSMContext):
     
     logger.info(f"Successfully sent welcome message to {message.from_user.id}")
 
-@router.message(F.text == "💳 Оплата")
+@router.message(F.text == "[PAYMENT] Оплата")
 @timeout_handler(25)
 async def main_pay(message: Message, state: FSMContext):
     logger.info(f"User {message.from_user.id} clicked payment button")
@@ -136,13 +136,13 @@ async def main_pay(message: Message, state: FSMContext):
     # Відразу відправляємо текст про тарифи
     payment_text = (
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "💳 **ТАРИФНІ ПЛАНИ**\n"
+        "[PAYMENT] **ТАРИФНІ ПЛАНИ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "📌 Оберіть підходящий тариф нижче:\n\n"
-        "💰 Всі тарифи включають:\n"
-        "   ✅ Доступ до Telegram групи\n"
-        "   ✅ Доступ до Discord сервера\n"
-        "   ✅ Підтримка 24/7\n"
+        "[MONEY] Всі тарифи включають:\n"
+        "   [OK] Доступ до Telegram групи\n"
+        "   [OK] Доступ до Discord сервера\n"
+        "   [OK] Підтримка 24/7\n"
     )
     
     await state.clear()
@@ -166,7 +166,7 @@ async def main_pay(message: Message, state: FSMContext):
         except Exception as e:
             logger.error(f"Error loading payment keyboard: {e}")
             await loading_msg.edit_text(
-                payment_text + "\n❌ Помилка завантаження тарифів. Спробуйте ще раз.",
+                payment_text + "\n[ERROR] Помилка завантаження тарифів. Спробуйте ще раз.",
                 parse_mode="Markdown"
             )
     
@@ -185,14 +185,14 @@ async def main_subs(message: Message, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"⭐ **ОСОБИСТИЙ КАБІНЕТ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"👤 **Користувач:** {message.from_user.full_name}\n"
+        f"[USER] **Користувач:** {message.from_user.full_name}\n"
         f"🆔 **ID:** `{message.from_user.id}`\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     )
     await message.answer(cabinet_header, parse_mode="Markdown")
     
     # Показуємо індикатор завантаження
-    loading_msg = await message.answer("🔄 Завантаження даних підписки...")
+    loading_msg = await message.answer("[SYNC] Завантаження даних підписки...")
     
     # Асинхронно завантажуємо дані підписки
     async def load_subscription_data():
@@ -206,7 +206,7 @@ async def main_subs(message: Message, state: FSMContext):
                     # Активна підписка
                     subscription_links = (
                         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                        "✅ **АКТИВНА ПІДПИСКА**\n"
+                        "[OK] **АКТИВНА ПІДПИСКА**\n"
                         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                         "🎉 Ваша підписка активна!\n\n"
                         "🔗 **ПОСИЛАННЯ НА ДОСТУП:**\n"
@@ -228,37 +228,37 @@ async def main_subs(message: Message, state: FSMContext):
                                 
                                 # Визначаємо статус за кількістю днів
                                 if diff.days < 3:
-                                    status_emoji = "⚠️"
+                                    status_emoji = "[WARNING]"
                                     status_text = "Завершується незабаром!"
                                 elif diff.days < 7:
                                     status_emoji = "⏰"
                                     status_text = "Менше тижня"
                                 else:
-                                    status_emoji = "✅"
+                                    status_emoji = "[OK]"
                                     status_text = "Активна"
                                 
                                 # Форматуємо дату вручну
                                 date_str = f"{d.day:02d}.{d.month:02d}.{d.year} {d.hour:02d}:{d.minute:02d}"
                                 
                                 subscription_info = (
-                                    "\n📊 **ІНФОРМАЦІЯ ПРО ПІДПИСКУ:**\n"
+                                    "\n[STATS] **ІНФОРМАЦІЯ ПРО ПІДПИСКУ:**\n"
                                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
                                     f"{status_emoji} **Статус:** {status_text}\n\n"
-                                    f"📅 **Залишилось:** {diff.days} днів {hours} годин\n"
+                                    f"[SCHEDULE] **Залишилось:** {diff.days} днів {hours} годин\n"
                                     f"⏰ **Закінчується:** {date_str}\n"
                                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                                 )
                                 
                                 if diff.days < 7:
                                     subscription_info += (
-                                        "💡 **Рекомендація:**\n"
+                                        "[INFO] **Рекомендація:**\n"
                                         "   Продовжте підписку заздалегідь,\n"
                                         "   щоб не втратити доступ!\n\n"
-                                        "   👉 Натисніть '💳 Оплата'"
+                                        "   👉 Натисніть '[PAYMENT] Оплата'"
                                     )
                                 else:
                                     subscription_info += (
-                                        "💡 **Все чудово!**\n"
+                                        "[INFO] **Все чудово!**\n"
                                         "   Насолоджуйтесь доступом до\n"
                                         "   нашої спільноти!"
                                     )
@@ -272,9 +272,9 @@ async def main_subs(message: Message, state: FSMContext):
             else:
                 error_text = (
                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                    "❌ **ПОМИЛКА**\n"
+                    "[ERROR] **ПОМИЛКА**\n"
                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                    "⚠️ Не вдалося завантажити дані\n\n"
+                    "[WARNING] Не вдалося завантажити дані\n\n"
                     "📞 Зв'яжіться з підтримкою:\n"
                     "   @OlezhaCrypto\n"
                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -287,9 +287,9 @@ async def main_subs(message: Message, state: FSMContext):
             logger.error(f"Error in cabinet data loading: {e}")
             error_text = (
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                "❌ **ПОМИЛКА ЗАВАНТАЖЕННЯ**\n"
+                "[ERROR] **ПОМИЛКА ЗАВАНТАЖЕННЯ**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                "⚠️ Не вдалося завантажити дані кабінету\n"
+                "[WARNING] Не вдалося завантажити дані кабінету\n"
                 "Спробуйте ще раз пізніше\n\n"
                 "📞 **Підтримка:** @OlezhaCrypto\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -300,7 +300,7 @@ async def main_subs(message: Message, state: FSMContext):
     asyncio.create_task(load_subscription_data())
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 💳 PAYMENT HANDLERS
+# [PAYMENT] PAYMENT HANDLERS
 # ═══════════════════════════════════════════════════════════════════════════
 
 def get_item(type1: int) -> dict:
@@ -323,14 +323,14 @@ async def category(callback: CallbackQuery, state: FSMContext):
     
     tariff_text = (
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "💰 **ТАРИФ ОБРАНО**\n"
+        "[MONEY] **ТАРИФ ОБРАНО**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
     )
     
     if m <= 1:
-        tariff_text += f"📅 **Термін:** {m} місяць\n"
+        tariff_text += f"[SCHEDULE] **Термін:** {m} місяць\n"
     else:
-        tariff_text += f"📅 **Термін:** {m} місяці\n"
+        tariff_text += f"[SCHEDULE] **Термін:** {m} місяці\n"
         
     tariff_text += (
         f"💵 **Вартість:** ${x['cost']}\n\n"
@@ -362,7 +362,7 @@ async def category(callback: CallbackQuery, state: FSMContext):
         "   • Підтвердження оплати\n"
         "   • Отримання чеків\n"
         "   • Важливих повідомлень\n\n"
-        "💡 Приклад: example@gmail.com"
+        "[INFO] Приклад: example@gmail.com"
     )
     await callback.message.answer(email_request, parse_mode="Markdown")
     await state.set_state(ChatStates.input_mail)
@@ -377,10 +377,10 @@ async def get_mail(message: Message, state: FSMContext):
     valid_email = is_valid_email(message.text)
     if not valid_email:
         error_text = (
-            "⚠️ **НЕВІРНИЙ EMAIL**\n"
+            "[WARNING] **НЕВІРНИЙ EMAIL**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "❌ Це не схоже на email адресу\n\n"
-            "💡 **Правильний формат:**\n"
+            "[ERROR] Це не схоже на email адресу\n\n"
+            "[INFO] **Правильний формат:**\n"
             "   example@gmail.com\n"
             "   user123@mail.com\n\n"
             "✍️ Спробуйте ще раз:"
@@ -390,7 +390,7 @@ async def get_mail(message: Message, state: FSMContext):
     
     # Відразу підтверджуємо email
     email_confirmed = (
-        "✅ **EMAIL ПІДТВЕРДЖЕНО**\n"
+        "[OK] **EMAIL ПІДТВЕРДЖЕНО**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"📧 **Ваш email:** {message.text}\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -413,7 +413,7 @@ async def get_mail(message: Message, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "💸 Введіть промокод, якщо є\n"
         "   (або напишіть 'немає')\n\n"
-        "🎯 **Промокод дає:**\n"
+        "[TARGET] **Промокод дає:**\n"
         "   • Знижку на тариф\n"
         "   • Додаткові бонуси\n"
         "   • Приємні сюрпризи"
@@ -431,7 +431,7 @@ async def handle_promo(message: Message, state: FSMContext):
     
     # Відразу підтверджуємо промокод
     promo_saved = (
-        "✅ **ПРОМОКОД ЗБЕРЕЖЕНО**\n"
+        "[OK] **ПРОМОКОД ЗБЕРЕЖЕНО**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"🎁 **Код:** {message.text.upper()}\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -450,11 +450,11 @@ async def handle_promo(message: Message, state: FSMContext):
     
     # Відразу показуємо способи оплати
     payment_method = (
-        "\n💳 **ОБЕРІТЬ СПОСІБ ОПЛАТИ**\n"
+        "\n[PAYMENT] **ОБЕРІТЬ СПОСІБ ОПЛАТИ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "🔹 **Доступні методи:**\n"
         "   💵 Криптовалюта (USDT TRC20)\n"
-        "   💳 Банківська карта\n\n"
+        "   [PAYMENT] Банківська карта\n\n"
         "👇 Оберіть зручний варіант:"
     )
     await message.answer(payment_method, parse_mode='Markdown', reply_markup=kb.keyboard_payselect)
@@ -473,7 +473,7 @@ async def pay_crypto(callback: CallbackQuery, state: FSMContext):
     
     crypto_payment_text = (
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "💰 **ОПЛАТА КРИПТОВАЛЮТОЮ**\n"
+        "[MONEY] **ОПЛАТА КРИПТОВАЛЮТОЮ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "🪙 **Мережа:** TRC20 (TRON)\n"
         "💵 **Валюта:** USDT\n\n"
@@ -483,7 +483,7 @@ async def pay_crypto(callback: CallbackQuery, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"💸 **СУМА ДО ОПЛАТИ:** `{value[0]}` USDT\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        "⚠️ **ВАЖЛИВО!**\n\n"
+        "[WARNING] **ВАЖЛИВО!**\n\n"
         "‼️ Обов'язково переведіть **ТОЧНУ** суму\n"
         f"   **{value[0]} USDT**\n\n"
         "🔸 Копійки (`.{value[1]}`) - це ваш\n"
@@ -509,7 +509,7 @@ async def pay_cash(callback: CallbackQuery, state: FSMContext):
     # Відразу показуємо повідомлення про генерацію
     processing_text = (
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "🔄 **ГЕНЕРАЦІЯ ПОСИЛАННЯ**\n"
+        "[SYNC] **ГЕНЕРАЦІЯ ПОСИЛАННЯ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "⏳ Створюємо посилання для оплати...\n"
         "   Зачекайте кілька секунд\n\n"
@@ -528,7 +528,7 @@ async def pay_cash(callback: CallbackQuery, state: FSMContext):
 
             payment_card_text = (
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                "💳 **ОПЛАТА КАРТКОЮ**\n"
+                "[PAYMENT] **ОПЛАТА КАРТКОЮ**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                 f"💵 **Сума до оплати:** ${price}\n\n"
                 "🔹 Натисніть кнопку нижче\n"
@@ -543,16 +543,16 @@ async def pay_cash(callback: CallbackQuery, state: FSMContext):
             logger.info(f"Card payment generated - amount: ${price}, url: {payment_url[:20]}...")
             
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="💳 Оплатити картою", url=payment_url)]
+                [InlineKeyboardButton(text="[PAYMENT] Оплатити картою", url=payment_url)]
             ])
 
             await loading_msg.edit_text(payment_card_text, reply_markup=keyboard, parse_mode='Markdown')
         except Exception as e:
             error_text = (
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                "❌ **ПОМИЛКА**\n"
+                "[ERROR] **ПОМИЛКА**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                "⚠️ Не вдалося створити посилання\n\n"
+                "[WARNING] Не вдалося створити посилання\n\n"
                 "📞 Зв'яжіться з підтримкою:\n"
                 "   @OlezhaCrypto\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

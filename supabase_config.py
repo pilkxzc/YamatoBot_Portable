@@ -30,4 +30,4 @@ SUPABASE_ENGINE_CONFIG = {
     "echo": False,
 }
 
-logger.info(f"✅ Supabase config loaded: {SUPABASE_URL}")
+logger.info(f"[OK] Supabase config loaded: {SUPABASE_URL}")

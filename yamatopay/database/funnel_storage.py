@@ -51,9 +51,9 @@ class FunnelStorage:
                     session.add(new_progress)
                 
                 await session.commit()
-                logger.debug(f"✅ Збережено прогрес для {tg_id}: stage={stage}")
+                logger.debug(f"[OK] Збережено прогрес для {tg_id}: stage={stage}")
         except Exception as e:
-            logger.error(f"❌ Помилка збереження прогресу {tg_id}: {e}")
+            logger.error(f"[ERROR] Помилка збереження прогресу {tg_id}: {e}")
     
     @staticmethod
     async def load_user_progress(tg_id: int) -> Optional[Dict[str, Any]]:
@@ -68,11 +68,11 @@ class FunnelStorage:
                 if progress:
                     data = json.loads(progress.data)
                     data["stage"] = progress.stage
-                    logger.debug(f"✅ Завантажено прогрес для {tg_id}: stage={progress.stage}")
+                    logger.debug(f"[OK] Завантажено прогрес для {tg_id}: stage={progress.stage}")
                     return data
                 return None
         except Exception as e:
-            logger.error(f"❌ Помилка завантаження прогресу {tg_id}: {e}")
+            logger.error(f"[ERROR] Помилка завантаження прогресу {tg_id}: {e}")
             return None
     
     @staticmethod
@@ -86,10 +86,10 @@ class FunnelStorage:
                     data = json.loads(row.data)
                     data["stage"] = row.stage
                     result[row.tg_id] = data
-            logger.info(f"✅ Завантажено прогрес {len(result)} користувачів")
+            logger.info(f"[OK] Завантажено прогрес {len(result)} користувачів")
             return result
         except Exception as e:
-            logger.error(f"❌ Помилка завантаження всього прогресу: {e}")
+            logger.error(f"[ERROR] Помилка завантаження всього прогресу: {e}")
             return {}
     
     @staticmethod
@@ -116,9 +116,9 @@ class FunnelStorage:
                 )
                 session.add(scheduled)
                 await session.commit()
-                logger.debug(f"✅ Заплановано {block_key} для {tg_id} на {scheduled_time}")
+                logger.debug(f"[OK] Заплановано {block_key} для {tg_id} на {scheduled_time}")
         except Exception as e:
-            logger.error(f"❌ Помилка планування блоку {block_key} для {tg_id}: {e}")
+            logger.error(f"[ERROR] Помилка планування блоку {block_key} для {tg_id}: {e}")
     
     @staticmethod
     async def cancel_block(tg_id: int, block_key: str):
@@ -135,9 +135,9 @@ class FunnelStorage:
                     .values(sent=2)  # 2 = cancelled
                 )
                 await session.commit()
-                logger.debug(f"✅ Скасовано {block_key} для {tg_id}")
+                logger.debug(f"[OK] Скасовано {block_key} для {tg_id}")
         except Exception as e:
-            logger.error(f"❌ Помилка скасування {block_key} для {tg_id}: {e}")
+            logger.error(f"[ERROR] Помилка скасування {block_key} для {tg_id}: {e}")
     
     @staticmethod
     async def cancel_all_blocks(tg_id: int):
@@ -150,9 +150,9 @@ class FunnelStorage:
                     .values(sent=2)
                 )
                 await session.commit()
-                logger.debug(f"✅ Скасовано всі блоки для {tg_id}")
+                logger.debug(f"[OK] Скасовано всі блоки для {tg_id}")
         except Exception as e:
-            logger.error(f"❌ Помилка скасування всіх блоків для {tg_id}: {e}")
+            logger.error(f"[ERROR] Помилка скасування всіх блоків для {tg_id}: {e}")
     
     @staticmethod
     async def reset_user_progress(tg_id: int):
@@ -168,9 +168,9 @@ class FunnelStorage:
                     delete(ScheduledBlock).where(ScheduledBlock.tg_id == tg_id)
                 )
                 await session.commit()
-                logger.info(f"🔄 Повністю очищено прогрес для {tg_id} з БД")
+                logger.info(f"[SYNC] Повністю очищено прогрес для {tg_id} з БД")
         except Exception as e:
-            logger.error(f"❌ Помилка очищення прогресу {tg_id}: {e}")
+            logger.error(f"[ERROR] Помилка очищення прогресу {tg_id}: {e}")
     
     @staticmethod
     async def mark_block_sent(tg_id: int, block_key: str):
@@ -187,7 +187,7 @@ class FunnelStorage:
                 )
                 await session.commit()
         except Exception as e:
-            logger.error(f"❌ Помилка позначення відправки {block_key} для {tg_id}: {e}")
+            logger.error(f"[ERROR] Помилка позначення відправки {block_key} для {tg_id}: {e}")
     
     @staticmethod
     async def get_pending_blocks(before_time: datetime = None):
@@ -206,5 +206,5 @@ class FunnelStorage:
                 blocks = result.scalars().all()
                 return [(b.tg_id, b.block_key, b.scheduled_time) for b in blocks]
         except Exception as e:
-            logger.error(f"❌ Помилка отримання pending блоків: {e}")
+            logger.error(f"[ERROR] Помилка отримання pending блоків: {e}")
             return []

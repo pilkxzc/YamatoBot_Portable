@@ -54,11 +54,11 @@ async def admin_menu(message: Message, state: FSMContext):
     await state.clear()
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="👤 Видати доступ вручну", callback_data="admin_grant_access")],
+        [InlineKeyboardButton(text="[USER] Видати доступ вручну", callback_data="admin_grant_access")],
         [InlineKeyboardButton(text="📨 Надіслати блок воронки", callback_data="admin_send_block")],
-        [InlineKeyboardButton(text="📊 Інфо про користувача", callback_data="admin_user_info")],
+        [InlineKeyboardButton(text="[STATS] Інфо про користувача", callback_data="admin_user_info")],
         [InlineKeyboardButton(text="👥 Усі користувачі", callback_data="admin_users")],
-        [InlineKeyboardButton(text="🔄 Скинути воронку юзера", callback_data="admin_reset_funnel")],
+        [InlineKeyboardButton(text="[SYNC] Скинути воронку юзера", callback_data="admin_reset_funnel")],
         [InlineKeyboardButton(text="📋 Статистика", callback_data="admin_stats")],
     ])
 
@@ -154,7 +154,7 @@ async def admin_user_card(callback: CallbackQuery):
                 expires = d.strftime('%d.%m.%Y %H:%M')
     promo = await rq.get_promo_code_by_tg_id(tg_id)
     text = (
-        f"👤 <b>Користувач</b>: <code>{tg_id}</code>\n"
+        f"[USER] <b>Користувач</b>: <code>{tg_id}</code>\n"
         f"📛 Ім'я: {name}\n"
         f"📧 Email: {email}\n"
         f"🏷️ Промо: {promo or '—'}\n\n"
@@ -182,11 +182,11 @@ async def admin_back(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.clear()
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="👤 Видати доступ вручну", callback_data="admin_grant_access")],
+        [InlineKeyboardButton(text="[USER] Видати доступ вручну", callback_data="admin_grant_access")],
         [InlineKeyboardButton(text="📨 Надіслати блок воронки", callback_data="admin_send_block")],
-        [InlineKeyboardButton(text="📊 Інфо про користувача", callback_data="admin_user_info")],
+        [InlineKeyboardButton(text="[STATS] Інфо про користувача", callback_data="admin_user_info")],
         [InlineKeyboardButton(text="� Усі користувачі", callback_data="admin_users")],
-        [InlineKeyboardButton(text="�🔄 Скинути воронку юзера", callback_data="admin_reset_funnel")],
+        [InlineKeyboardButton(text="�[SYNC] Скинути воронку юзера", callback_data="admin_reset_funnel")],
         [InlineKeyboardButton(text="📋 Статистика", callback_data="admin_stats")],
     ])
     try:
@@ -213,7 +213,7 @@ async def grant_access_start(callback: CallbackQuery, state: FSMContext):
     
     await callback.answer()
     await callback.message.answer(
-        "👤 <b>Видача доступу</b>\n\n"
+        "[USER] <b>Видача доступу</b>\n\n"
         "Надішліть Telegram ID користувача:",
         parse_mode="HTML"
     )
@@ -230,13 +230,13 @@ async def grant_access_get_days(message: Message, state: FSMContext):
         await state.update_data(target_user_id=user_id)
         
         await message.answer(
-            f"✅ Користувач: <code>{user_id}</code>\n\n"
-            "📅 Надішліть кількість днів підписки:",
+            f"[OK] Користувач: <code>{user_id}</code>\n\n"
+            "[SCHEDULE] Надішліть кількість днів підписки:",
             parse_mode="HTML"
         )
         await state.set_state(AdminStates.grant_days)
     except ValueError:
-        await message.answer("❌ Некоректний ID. Спробуйте ще раз:")
+        await message.answer("[ERROR] Некоректний ID. Спробуйте ще раз:")
 
 
 @admin_router.message(AdminStates.grant_days)
@@ -244,7 +244,7 @@ async def grant_access_execute(message: Message, state: FSMContext):
     logger.info(f"🔧 Admin grant_access_execute triggered for user {message.from_user.id}")
     
     if not is_admin(message.from_user.id):
-        logger.warning(f"⚠️ Non-admin {message.from_user.id} tried to execute grant access")
+        logger.warning(f"[WARNING] Non-admin {message.from_user.id} tried to execute grant access")
         return
     
     try:
@@ -253,7 +253,7 @@ async def grant_access_execute(message: Message, state: FSMContext):
         data = await state.get_data()
         target_user_id = data["target_user_id"]
         
-        logger.info(f"🎯 Granting {days} days access to user {target_user_id}")
+        logger.info(f"[TARGET] Granting {days} days access to user {target_user_id}")
         
         # Видаємо доступ через listener логіку (створення інвайтів)
         from app.listener import PaymentListener
@@ -277,12 +277,12 @@ async def grant_access_execute(message: Message, state: FSMContext):
                     member_limit=1  # ОДНОРАЗОВЕ посилання
                 )
                 invite_link = invite.invite_link
-                logger.info(f"✅ Створено одноразовий invite link для {target_user_id}: {invite_link}")
+                logger.info(f"[OK] Створено одноразовий invite link для {target_user_id}: {invite_link}")
             except Exception as e:
-                logger.error(f"❌ Помилка створення invite link: {e}")
+                logger.error(f"[ERROR] Помилка створення invite link: {e}")
                 logger.error(f"Переконайтесь, що бот є адміністратором групи {group_id} з правом 'Invite users'")
                 await message.answer(
-                    f"⚠️ Не вдалося створити запрошення!\n"
+                    f"[WARNING] Не вдалося створити запрошення!\n"
                     f"Бот не має прав адміна в групі або не може генерувати інвайти.\n\n"
                     f"Користувач {target_user_id} додано в БД, але інвайт треба створити вручну.",
                     parse_mode="HTML"
@@ -293,7 +293,7 @@ async def grant_access_execute(message: Message, state: FSMContext):
             await bot.payment_listener.create_invite_discord(target_user_id, days)
             logger.info(f"📤 Запит на Discord invite відправлено для {target_user_id}")
         else:
-            logger.warning(f"⚠️ Payment listener недоступний для створення Discord invite")
+            logger.warning(f"[WARNING] Payment listener недоступний для створення Discord invite")
         
         # Запис у БД
         await rq.add_userpayes(
@@ -313,17 +313,17 @@ async def grant_access_execute(message: Message, state: FSMContext):
         try:
             await send_onboarding(bot, target_user_id, notion_url)
             onboarding_sent = True
-            logger.info(f"✅ Онбординг надіслано користувачу {target_user_id}")
+            logger.info(f"[OK] Онбординг надіслано користувачу {target_user_id}")
         except Exception as e:
             error_msg = str(e)
             if "Forbidden: bot was blocked by the user" in error_msg:
                 user_blocked_bot = True
-                logger.warning(f"⚠️ Користувач {target_user_id} заблокував бота - не можемо надіслати онбординг")
+                logger.warning(f"[WARNING] Користувач {target_user_id} заблокував бота - не можемо надіслати онбординг")
             elif "Bad Request: chat not found" in error_msg:
                 user_blocked_bot = True
-                logger.warning(f"⚠️ Чат з користувачем {target_user_id} не знайдено - він не розпочав діалог з ботом")
+                logger.warning(f"[WARNING] Чат з користувачем {target_user_id} не знайдено - він не розпочав діалог з ботом")
             else:
-                logger.error(f"❌ Помилка відправки онбордингу для {target_user_id}: {e}")
+                logger.error(f"[ERROR] Помилка відправки онбордингу для {target_user_id}: {e}")
         
         # Надсилаємо Telegram інвайт
         if invite_link:
@@ -332,29 +332,29 @@ async def grant_access_execute(message: Message, state: FSMContext):
                     target_user_id,
                     f"💬 <b>Telegram група</b>\n\n"
                     f"🔗 Ваше запрошення до групи:\n{invite_link}\n\n"
-                    f"⚠️ Це посилання одноразове.",
+                    f"[WARNING] Це посилання одноразове.",
                     parse_mode="HTML"
                 )
                 telegram_invite_sent = True
-                logger.info(f"✅ Telegram інвайт надіслано користувачу {target_user_id}")
+                logger.info(f"[OK] Telegram інвайт надіслано користувачу {target_user_id}")
             except Exception as e:
                 error_msg = str(e)
                 if "Forbidden: bot was blocked by the user" in error_msg:
                     user_blocked_bot = True
-                    logger.warning(f"⚠️ Користувач {target_user_id} заблокував бота - не можемо надіслати Telegram інвайт")
+                    logger.warning(f"[WARNING] Користувач {target_user_id} заблокував бота - не можемо надіслати Telegram інвайт")
                 elif "Bad Request: chat not found" in error_msg:
                     user_blocked_bot = True
-                    logger.warning(f"⚠️ Чат з користувачем {target_user_id} не знайдено - він не розпочав діалог з ботом")
+                    logger.warning(f"[WARNING] Чат з користувачем {target_user_id} не знайдено - він не розпочав діалог з ботом")
                 else:
-                    logger.error(f"❌ Помилка відправки Telegram інвайту для {target_user_id}: {e}")
+                    logger.error(f"[ERROR] Помилка відправки Telegram інвайту для {target_user_id}: {e}")
         
         # Формуємо звіт для адміна
-        status_report = f"✅ <b>Доступ видано!</b>\n\n"
-        status_report += f"👤 Користувач: <code>{target_user_id}</code>\n"
-        status_report += f"📅 Днів: {days}\n\n"
+        status_report = f"[OK] <b>Доступ видано!</b>\n\n"
+        status_report += f"[USER] Користувач: <code>{target_user_id}</code>\n"
+        status_report += f"[SCHEDULE] Днів: {days}\n\n"
         
         if user_blocked_bot:
-            status_report += f"⚠️ <b>УВАГА!</b> Проблема з доставкою повідомлень!\n\n"
+            status_report += f"[WARNING] <b>УВАГА!</b> Проблема з доставкою повідомлень!\n\n"
             status_report += f"📝 <b>Відправте користувачу вручну:</b>\n"
             if invite_link:
                 status_report += f"🔗 Telegram: <code>{invite_link}</code>\n"
@@ -363,37 +363,37 @@ async def grant_access_execute(message: Message, state: FSMContext):
             status_report += f"   • Користувач заблокував бота\n"
             status_report += f"   • Користувач не розпочав діалог з ботом\n"
             status_report += f"   • Користувач видалив чат\n\n"
-            status_report += f"💡 Попросіть користувача написати /start боту"
+            status_report += f"[INFO] Попросіть користувача написати /start боту"
         else:
-            status_report += f"📨 Онбординг: {'✅ надіслано' if onboarding_sent else '❌ помилка'}\n"
-            status_report += f"🔗 Telegram інвайт: {'✅ надіслано' if telegram_invite_sent else '❌ помилка'}\n"
+            status_report += f"📨 Онбординг: {'[OK] надіслано' if onboarding_sent else '[ERROR] помилка'}\n"
+            status_report += f"🔗 Telegram інвайт: {'[OK] надіслано' if telegram_invite_sent else '[ERROR] помилка'}\n"
             status_report += f"🎮 Discord інвайт: ⏳ створюється"
         
         await message.answer(status_report, parse_mode="HTML")
-        logger.info(f"✅ Admin notification sent about access grant for user {target_user_id}")
+        logger.info(f"[OK] Admin notification sent about access grant for user {target_user_id}")
         
         await state.clear()
-        logger.info(f"🧹 State cleared for admin {message.from_user.id}")
+        logger.info(f"[CLEANUP] State cleared for admin {message.from_user.id}")
         
     except ValueError as e:
-        logger.error(f"❌ Invalid days input from admin {message.from_user.id}: '{message.text}' - {e}")
-        await message.answer("❌ Некоректне число днів. Введіть ціле число:")
+        logger.error(f"[ERROR] Invalid days input from admin {message.from_user.id}: '{message.text}' - {e}")
+        await message.answer("[ERROR] Некоректне число днів. Введіть ціле число:")
     except Exception as e:
-        logger.error(f"❌ Critical error in grant_access_execute: {e}", exc_info=True)
+        logger.error(f"[ERROR] Critical error in grant_access_execute: {e}", exc_info=True)
         await message.answer(
-            f"❌ <b>Критична помилка!</b>\n\n"
+            f"[ERROR] <b>Критична помилка!</b>\n\n"
             f"Не вдалося видати доступ користувачу.\n"
             f"Помилка: <code>{str(e)}</code>\n\n"
-            f"💡 Зверніться до розробника.",
+            f"[INFO] Зверніться до розробника.",
             parse_mode="HTML"
         )
         await state.clear()
         
     except ValueError:
-        await message.answer("❌ Некоректна кількість днів. Введіть число:")
+        await message.answer("[ERROR] Некоректна кількість днів. Введіть число:")
     except Exception as e:
         logger.error(f"Помилка видачі доступу: {e}")
-        await message.answer(f"❌ Помилка: {e}")
+        await message.answer(f"[ERROR] Помилка: {e}")
         await state.clear()
 
 
@@ -440,18 +440,18 @@ async def send_block_choose(message: Message, state: FSMContext):
                 InlineKeyboardButton(text="8️⃣ Конверсія", callback_data="send_block_8"),
             ],
             [InlineKeyboardButton(text="9️⃣ Онбординг", callback_data="send_block_9")],
-            [InlineKeyboardButton(text="❌ Скасувати", callback_data="admin_cancel")],
+            [InlineKeyboardButton(text="[ERROR] Скасувати", callback_data="admin_cancel")],
         ])
         
         await message.answer(
-            f"✅ Користувач: <code>{user_id}</code>\n\n"
+            f"[OK] Користувач: <code>{user_id}</code>\n\n"
             "Оберіть блок для надсилання:",
             reply_markup=keyboard,
             parse_mode="HTML"
         )
         
     except ValueError:
-        await message.answer("❌ Некоректний ID. Спробуйте ще раз:")
+        await message.answer("[ERROR] Некоректний ID. Спробуйте ще раз:")
 
 
 @admin_router.callback_query(F.data.startswith("send_block_"))
@@ -464,7 +464,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
     target_user = data.get("block_target_user")
     
     if not target_user:
-        await callback.answer("❌ Помилка: користувач не вибраний", show_alert=True)
+        await callback.answer("[ERROR] Помилка: користувач не вибраний", show_alert=True)
         return
     
     block_num = callback.data.split("_")[-1]
@@ -486,7 +486,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
             caption = (
                 "Шо, бро, знову на інфоциганів натрапив? 😏\n"
                 "Розслабся, тут без гівна.\n\n"
-                "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" 🚀\n\n"
+                "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" [START]\n\n"
                 "Коротше, <b>свій чувак у крипті</b>.\n"
                 "Тут усе чесно, без водички — чисто <b>практика, альфа і трохи фану</b> 😎\n\n"
                 "Готовий зловити щось, що <b>реально працює</b>, а не чергову \"мотивуючу байку\"?"
@@ -513,9 +513,9 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
                 "Для тебе підготував короткий туторіал із <b>реально корисною інфою</b> — без води, без фігні, все як ти любиш 💪\n\n"
                 "Хочеш розібратись, як зібрати свій крипто-портфель і <b>не злити</b> депозит після першої червоної свічки?\n\n"
                 "Тут усе по-людському:\n"
-                "✅ <b>10 хвилин чистої альфи</b>\n"
-                "✅ Нічого зайвого\n"
-                "✅ Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
+                "[OK] <b>10 хвилин чистої альфи</b>\n"
+                "[OK] Нічого зайвого\n"
+                "[OK] Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
                 "Давай туторіал 👇"
             )
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
@@ -561,7 +561,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
                 (
                     "💎 <b>Ну дивись, шо в нас є</b> 👇\n\n"
                     "🧩 Чек-лист — <b>як за 5 хв відсіяти скам-проекти</b>\n"
-                    "💡 Кейс: чувак зробив <b>х3 за тиждень</b> без істерик і \"все пропало\"\n\n"
+                    "[INFO] Кейс: чувак зробив <b>х3 за тиждень</b> без істерик і \"все пропало\"\n\n"
                     "І це лише <b>10%</b> від того, що ми даємо в Yamato.\n\n"
                     "Тут усе просто:\n"
                     "— <b>ніяких</b> курсів,\n"
@@ -586,7 +586,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
                     "<b>Крипта — це не рулетка і не марафон зливів.</b>\n"
                     "Просто більшість не мають нормального оточення, яке підтримає, коли все летить у мінус.\n\n"
                     "Ми в <b>Yamato</b> якраз говоримо про це — ми не просто чат, а місце, де ти відчуєш справжній \"смак\" крипти і досягнеш \"дзену\".\n\n"
-                    "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? 🚀"
+                    "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? [START]"
                 ),
                 reply_markup=keyboard,
                 parse_mode="HTML"
@@ -619,7 +619,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
                     "<b>Ну шо, бро, коротко по фактах</b> 👇\n\n"
                     "<b>Yamato</b> зараз відкрив <b>першу хвилю доступу</b> — і місць лишилось не так уже й багато.\n\n"
                     "Хлопці та дівчата, що залетіли першими, вже:\n"
-                    "✅ <b>Підняли профіт</b> і спокійно торгують без паніки\n\n"
+                    "[OK] <b>Підняли профіт</b> і спокійно торгують без паніки\n\n"
                     "<b>Ми не беремо всіх підряд</b> — тільки тих, хто <b>реально хоче діяти</b>.\n\n"
                     "Якщо відчуваєш, що пора нарешті вийти з кола зливів — <b>час діяти</b>."
                 ),
@@ -631,7 +631,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         elif block_num == "8":
             # Блок 8: Конверсія/Оплата
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="💳 Оплатити підписку", callback_data="yamato_proceed_to_payment")]
+                [InlineKeyboardButton(text="[PAYMENT] Оплатити підписку", callback_data="yamato_proceed_to_payment")]
             ])
             await bot.send_message(
                 target_user,
@@ -639,12 +639,12 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
                     "<b>Окей, без мінеральної водички.</b>\n\n"
                     "<b>Yamato</b> — це закрите крипто-ком'юніті, де:\n"
                     "💎 новачки <b>не губляться</b>,\n"
-                    "📊 трейдери <b>діляться альфою</b>,\n"
+                    "[STATS] трейдери <b>діляться альфою</b>,\n"
                     "💬 ніхто не впарює \"поради\" за донати.\n\n"
-                    "🔐 <b>Підписка: $199 на 2 місяці.</b>\n"
+                    "[SECURITY] <b>Підписка: $199 на 2 місяці.</b>\n"
                     "Оплата — <b>крипта</b> або <b>картка</b>.\n\n"
                     "Після цього отримаєш доступ до Notion-бази з усіма гайдами, кейсами, апдейтами, діскордом і закритим Telegram-каналом.\n\n"
-                    "<b>Ну шо, летимо?</b> 🚀"
+                    "<b>Ну шо, летимо?</b> [START]"
                 ),
                 reply_markup=keyboard,
                 parse_mode="HTML"
@@ -657,14 +657,14 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
             sent = True
         
         else:
-            await callback.answer(f"⚠️ Блок {block_num} ще не реалізований", show_alert=True)
+            await callback.answer(f"[WARNING] Блок {block_num} ще не реалізований", show_alert=True)
             return
         
         if sent:
-            await callback.answer(f"✅ Блок {block_num} відправлено!", show_alert=True)
+            await callback.answer(f"[OK] Блок {block_num} відправлено!", show_alert=True)
             await callback.message.answer(
-                f"✅ <b>Блок {block_num} надіслано</b>\n"
-                f"👤 Користувач: <code>{target_user}</code>",
+                f"[OK] <b>Блок {block_num} надіслано</b>\n"
+                f"[USER] Користувач: <code>{target_user}</code>",
                 parse_mode="HTML"
             )
         
@@ -672,7 +672,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         
     except Exception as e:
         logger.error(f"Помилка надсилання блоку: {e}")
-        await callback.answer(f"❌ Помилка: {e}", show_alert=True)
+        await callback.answer(f"[ERROR] Помилка: {e}", show_alert=True)
 
 
 # ==================== ІНФО ПРО КОРИСТУВАЧА ====================
@@ -684,7 +684,7 @@ async def user_info_start(callback: CallbackQuery, state: FSMContext):
     
     await callback.answer()
     await callback.message.answer(
-        "📊 <b>Інфо про користувача</b>\n\n"
+        "[STATS] <b>Інфо про користувача</b>\n\n"
         "Надішліть Telegram ID:",
         parse_mode="HTML"
     )
@@ -719,7 +719,7 @@ async def user_info_show(message: Message, state: FSMContext):
         ])
         await message.answer(
             (
-                f"👤 <b>Користувач</b>: <code>{user_id}</code>\n"
+                f"[USER] <b>Користувач</b>: <code>{user_id}</code>\n"
                 f"📛 Ім'я: {name}\n"
                 f"📧 Email: {email}\n\n"
                 f"🎟️ Статус підписки: <b>{status}</b>\n"
@@ -732,7 +732,7 @@ async def user_info_show(message: Message, state: FSMContext):
         )
         await state.clear()
     except ValueError:
-        await message.answer("❌ Некоректний ID. Спробуйте ще раз:")
+        await message.answer("[ERROR] Некоректний ID. Спробуйте ще раз:")
 
 
 
@@ -745,7 +745,7 @@ async def reset_funnel_start(callback: CallbackQuery, state: FSMContext):
     
     await callback.answer()
     await callback.message.answer(
-        "🔄 <b>Скинути воронку</b>\n\n"
+        "[SYNC] <b>Скинути воронку</b>\n\n"
         "Надішліть Telegram ID користувача:",
         parse_mode="HTML"
     )
@@ -765,13 +765,13 @@ async def reset_funnel_execute(message: Message, state: FSMContext):
             logger.warning(f"Cancel all blocks failed for {user_id}: {e}")
         funnel_data.pop(user_id, None)
         await message.answer(
-            f"🔄 Воронку для користувача <code>{user_id}</code> скинуто. Почне заново при наступній взаємодії.",
+            f"[SYNC] Воронку для користувача <code>{user_id}</code> скинуто. Почне заново при наступній взаємодії.",
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ Назад", callback_data="admin_back")]])
         )
         await state.clear()
     except ValueError:
-        await message.answer("❌ Некоректний ID. Спробуйте ще раз:")
+        await message.answer("[ERROR] Некоректний ID. Спробуйте ще раз:")
 
 
 # ==================== СТАТИСТИКА ====================
@@ -796,12 +796,12 @@ async def show_stats(callback: CallbackQuery):
     reg_all = await rq.get_reg_alltime()
 
     stats_text = (
-        "📊 <b>Статистика Yamato</b>\n\n"
+        "[STATS] <b>Статистика Yamato</b>\n\n"
         "<b>Воронка</b>\n"
         f"👥 Всього у воронці: {total_users}\n"
-        f"✅ Завершили: {completed}\n"
+        f"[OK] Завершили: {completed}\n"
         f"📝 В анкеті: {in_survey}\n"
-        f"🔄 У процесі: {max(total_users - completed, 0)}\n\n"
+        f"[SYNC] У процесі: {max(total_users - completed, 0)}\n\n"
         "<b>Платежі</b>\n"
         f"🎟️ Активних підписок: {active_total or 0}\n"
         f"➕ Нові сьогодні: {today_new or 0}\n"
@@ -820,4 +820,4 @@ async def show_stats(callback: CallbackQuery):
 async def admin_cancel(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.clear()
-    await callback.message.answer("❌ Дію скасовано")
+    await callback.message.answer("[ERROR] Дію скасовано")

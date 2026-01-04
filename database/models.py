@@ -42,6 +42,10 @@ class UserPayed(Base):
     date_notif2: Mapped[DateTime] = mapped_column(DateTime)
     date_notif3: Mapped[DateTime] = mapped_column(DateTime)
 
+
+# Alias для сумісності з Supabase sync
+Subscription = UserPayed
+
 class Influencer(Base):
     __tablename__ = "influencer"
     id: Mapped[int] = mapped_column(primary_key=True)
