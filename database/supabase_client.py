@@ -1,0 +1,210 @@
+"""
+🔗 SUPABASE CLIENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Клієнт для роботи з Supabase
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+"""
+
+from supabase import create_client, Client
+from supabase_config import SUPABASE_URL, SUPABASE_KEY
+import logging
+from typing import Optional, Dict, Any, List
+import asyncio
+from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+
+class SupabaseClient:
+    """Клієнт для роботи з Supabase"""
+    
+    _instance: Optional['SupabaseClient'] = None
+    _client: Optional[Client] = None
+    
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+    
+    def __init__(self):
+        if self._client is None:
+            self._initialize_client()
+    
+    def _initialize_client(self):
+        """Ініціалізація Supabase клієнта"""
+        try:
+            self._client = create_client(SUPABASE_URL, SUPABASE_KEY)
+            logger.info("✅ Supabase client initialized")
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize Supabase client: {e}")
+            raise
+    
+    @property
+    def client(self) -> Client:
+        """Отримати Supabase клієнта"""
+        if self._client is None:
+            self._initialize_client()
+        return self._client
+    
+    # ═══════════════════════════════════════════════════════════
+    # 👤 USER OPERATIONS
+    # ═══════════════════════════════════════════════════════════
+    
+    async def upsert_user(self, user_data: Dict[str, Any]) -> bool:
+        """Додати або оновити користувача"""
+        try:
+            result = await asyncio.to_thread(
+                self.client.table('users').upsert(user_data).execute
+            )
+            logger.info(f"✅ User {user_data.get('tg_id')} synced to Supabase")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Failed to upsert user: {e}")
+            return False
+    
+    async def get_user(self, tg_id: int) -> Optional[Dict[str, Any]]:
+        """Отримати користувача за Telegram ID"""
+        try:
+            result = await asyncio.to_thread(
+                lambda: self.client.table('users').select('*').eq('tg_id', tg_id).execute()
+            )
+            if result.data:
+                return result.data[0]
+            return None
+        except Exception as e:
+            logger.error(f"❌ Failed to get user {tg_id}: {e}")
+            return None
+    
+    async def get_all_users(self) -> List[Dict[str, Any]]:
+        """Отримати всіх користувачів"""
+        try:
+            result = await asyncio.to_thread(
+                lambda: self.client.table('users').select('*').execute()
+            )
+            return result.data if result.data else []
+        except Exception as e:
+            logger.error(f"❌ Failed to get all users: {e}")
+            return []
+    
+    # ═══════════════════════════════════════════════════════════
+    # 💳 SUBSCRIPTION OPERATIONS
+    # ═══════════════════════════════════════════════════════════
+    
+    async def upsert_subscription(self, subscription_data: Dict[str, Any]) -> bool:
+        """Додати або оновити підписку"""
+        try:
+            result = await asyncio.to_thread(
+                self.client.table('subscriptions').upsert(subscription_data).execute
+            )
+            logger.info(f"✅ Subscription for user {subscription_data.get('user_id')} synced")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Failed to upsert subscription: {e}")
+            return False
+    
+    async def get_user_subscription(self, user_id: int) -> Optional[Dict[str, Any]]:
+        """Отримати підписку користувача"""
+        try:
+            result = await asyncio.to_thread(
+                lambda: self.client.table('subscriptions')
+                .select('*')
+                .eq('user_id', user_id)
+                .order('created_at', desc=True)
+                .limit(1)
+                .execute()
+            )
+            if result.data:
+                return result.data[0]
+            return None
+        except Exception as e:
+            logger.error(f"❌ Failed to get subscription for user {user_id}: {e}")
+            return None
+    
+    # ═══════════════════════════════════════════════════════════
+    # 🔄 FUNNEL OPERATIONS
+    # ═══════════════════════════════════════════════════════════
+    
+    async def save_funnel_progress(self, tg_id: int, stage: str, data: Dict[str, Any]) -> bool:
+        """Зберегти прогрес воронки"""
+        try:
+            funnel_data = {
+                'tg_id': tg_id,
+                'stage': stage,
+                'data': data,
+                'updated_at': datetime.utcnow().isoformat()
+            }
+            result = await asyncio.to_thread(
+                self.client.table('funnel_progress').upsert(funnel_data).execute
+            )
+            logger.debug(f"✅ Funnel progress saved for {tg_id}")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Failed to save funnel progress: {e}")
+            return False
+    
+    async def load_funnel_progress(self, tg_id: int) -> Optional[Dict[str, Any]]:
+        """Завантажити прогрес воронки"""
+        try:
+            result = await asyncio.to_thread(
+                lambda: self.client.table('funnel_progress')
+                .select('*')
+                .eq('tg_id', tg_id)
+                .execute()
+            )
+            if result.data:
+                return result.data[0].get('data')
+            return None
+        except Exception as e:
+            logger.error(f"❌ Failed to load funnel progress: {e}")
+            return None
+    
+    # ═══════════════════════════════════════════════════════════
+    # 💰 PAYMENT OPERATIONS
+    # ═══════════════════════════════════════════════════════════
+    
+    async def save_payment(self, payment_data: Dict[str, Any]) -> bool:
+        """Зберегти платіж"""
+        try:
+            result = await asyncio.to_thread(
+                self.client.table('payments').insert(payment_data).execute
+            )
+            logger.info(f"✅ Payment saved: {payment_data.get('transaction_id')}")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Failed to save payment: {e}")
+            return False
+    
+    async def get_user_payments(self, user_id: int) -> List[Dict[str, Any]]:
+        """Отримати всі платежі користувача"""
+        try:
+            result = await asyncio.to_thread(
+                lambda: self.client.table('payments')
+                .select('*')
+                .eq('user_id', user_id)
+                .order('created_at', desc=True)
+                .execute()
+            )
+            return result.data if result.data else []
+        except Exception as e:
+            logger.error(f"❌ Failed to get payments for user {user_id}: {e}")
+            return []
+    
+    # ═══════════════════════════════════════════════════════════
+    # 🔧 UTILITY OPERATIONS
+    # ═══════════════════════════════════════════════════════════
+    
+    async def health_check(self) -> bool:
+        """Перевірка підключення до Supabase"""
+        try:
+            result = await asyncio.to_thread(
+                lambda: self.client.table('users').select('count').limit(1).execute()
+            )
+            logger.info("✅ Supabase health check: OK")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Supabase health check failed: {e}")
+            return False
+
+
+# Singleton instance
+supabase_client = SupabaseClient()
