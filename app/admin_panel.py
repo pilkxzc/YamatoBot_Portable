@@ -1250,15 +1250,107 @@ async def search_user_execute(message: Message, state: FSMContext):
     except ValueError:
         pass
     
-    # Search by name/email (not implemented in current DB functions, but structure is ready)
-    await message.answer(
-        f"⚠️ <b>ПОШУК ЗА ІМ'ЯМ/EMAIL НЕ РЕАЛІЗОВАНО</b>\n\n"
-        f"ℹ️ Наразі підтримується лише пошук за Telegram ID.\n"
-        f"❓ Ваш запит: <code>{query}</code>\n\n"
-        f"📝 Пошук за ім'ям/email незабаром",
-        parse_mode="HTML"
-    )
-    await state.clear()
+    # Search by name/email - реалізація пошуку
+    from database.requests import async_session
+    from database.models import User, UserPayed, UserOrder
+    from sqlalchemy import select, or_
+    
+    try:
+        async with async_session() as session:
+            query_lower = query.lower()
+            
+            # Пошук в таблиці users
+            stmt = select(User).where(
+                or_(
+                    User.user_name.ilike(f'%{query}%'),
+                    User.tg_id.cast(str).like(f'%{query}%')
+                )
+            )
+            result = await session.execute(stmt)
+            users = result.scalars().all()
+            
+            # Пошук в таблиці userorder (name, email)
+            stmt_order = select(UserOrder).where(
+                or_(
+                    UserOrder.name.ilike(f'%{query}%'),
+                    UserOrder.email.ilike(f'%{query}%'),
+                    UserOrder.tg_id.cast(str).like(f'%{query}%')
+                )
+            )
+            result_order = await session.execute(stmt_order)
+            orders = result_order.scalars().all()
+            
+            # Збираємо результати
+            results = {}
+            
+            for user in users:
+                results[user.tg_id] = {
+                    'tg_id': user.tg_id,
+                    'name': user.user_name or 'Unknown',
+                    'email': 'N/A'
+                }
+            
+            for order in orders:
+                if order.tg_id not in results:
+                    results[order.tg_id] = {
+                        'tg_id': order.tg_id,
+                        'name': order.name or 'Unknown',
+                        'email': order.email or 'N/A'
+                    }
+                else:
+                    if order.name:
+                        results[order.tg_id]['name'] = order.name
+                    if order.email:
+                        results[order.tg_id]['email'] = order.email
+            
+            if not results:
+                await message.answer(
+                    f"❌ <b>НІЧОГО НЕ ЗНАЙДЕНО</b>\n\n"
+                    f"🔍 Запит: <code>{query}</code>\n\n"
+                    f"ℹ️ Спробуйте інший пошуковий запит",
+                    parse_mode="HTML"
+                )
+                await state.clear()
+                return
+            
+            # Відображаємо результати
+            results_list = list(results.values())
+            text = f"✅ <b>ЗНАЙДЕНО: {len(results_list)}</b>\n\n"
+            
+            for i, user in enumerate(results_list[:10], 1):
+                text += f"{i}. 👤 ID: <code>{user['tg_id']}</code>\n"
+                text += f"   📛 {user['name']}\n"
+                if user['email'] != 'N/A':
+                    text += f"   📧 {user['email']}\n"
+                text += "\n"
+            
+            if len(results_list) > 10:
+                text += f"... та ще {len(results_list) - 10} користувачів\n"
+            
+            # Кнопки швидкого доступу
+            keyboard_buttons = []
+            for user in results_list[:5]:
+                keyboard_buttons.append([
+                    InlineKeyboardButton(
+                        text=f"👁️ {user['name'][:20]} ({user['tg_id']})",
+                        callback_data=f"admin_user_details:{user['tg_id']}:1"
+                    )
+                ])
+            
+            keyboard_buttons.append(create_back_button("admin_users_menu")[0])
+            keyboard = InlineKeyboardMarkup(inline_keyboard=keyboard_buttons)
+            
+            await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+            await state.clear()
+            
+    except Exception as e:
+        logger.error(f"Помилка пошуку: {e}")
+        await message.answer(
+            f"❌ <b>ПОМИЛКА ПОШУКУ</b>\n\n"
+            f"⚠️ {str(e)}",
+            parse_mode="HTML"
+        )
+        await state.clear()
 
 
 # ==================== STATISTICS ====================
@@ -1419,24 +1511,25 @@ async def admin_noop(callback: CallbackQuery):
     await callback.answer()
 
 
-# ==================== BROADCAST (STUB) ====================
+# ==================== BROADCAST ====================
 @admin_router.callback_query(F.data == "admin_broadcast")
 async def broadcast_start(callback: CallbackQuery, state: FSMContext):
-    """Broadcast message to all users (stub)"""
+    """Start broadcast message"""
     if not is_admin(callback.from_user.id):
         await callback.answer("❌ Доступ заборонено", show_alert=True)
         return
     
     await callback.answer()
+    await state.clear()
     
     text = (
         "<b>📢 РОЗСИЛКА ПОВІДОМЛЕНЬ</b>\n\n"
-        "⚠️ Ця функція незабаром\n\n"
-        "ℹ️ Дозволить надсилати повідомлення:\n"
-        "• Всім користувачам\n"
-        "• Тільки активним підписникам\n"
-        "• Користувачам у воронці\n"
-        "• За власними фільтрами"
+        "⌨️ Введіть повідомлення для розсилки:\n\n"
+        "ℹ️ Підтримується:\n"
+        "• Текст з форматуванням HTML\n"
+        "• Емодзі\n"
+        "• Посилання\n\n"
+        "⚠️ Повідомлення буде відправлено всім користувачам з активною підпискою"
     )
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
@@ -1445,3 +1538,122 @@ async def broadcast_start(callback: CallbackQuery, state: FSMContext):
         await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
     except:
         await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+    
+    await state.set_state(AdminStates.broadcast_message)
+
+
+@admin_router.message(AdminStates.broadcast_message)
+async def broadcast_message_received(message: Message, state: FSMContext):
+    """Receive broadcast message and ask for confirmation"""
+    if not is_admin(message.from_user.id):
+        return
+    
+    broadcast_text = message.text or message.caption or ""
+    
+    if not broadcast_text:
+        await message.answer(
+            "❌ <b>ПОМИЛКА</b>\n\n"
+            "Повідомлення не може бути порожнім",
+            parse_mode="HTML"
+        )
+        return
+    
+    # Зберігаємо повідомлення
+    await state.update_data(broadcast_text=broadcast_text)
+    
+    # Підрахунок кількості отримувачів
+    from database.requests import async_session
+    from database.models import UserPayed
+    from sqlalchemy import select
+    from datetime import datetime
+    
+    async with async_session() as session:
+        stmt = select(UserPayed).where(UserPayed.date_exp > datetime.now())
+        result = await session.execute(stmt)
+        active_users = result.scalars().all()
+        count = len(active_users)
+    
+    preview_text = (
+        f"<b>📢 ПОПЕРЕДНІЙ ПЕРЕГЛЯД РОЗСИЛКИ</b>\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"{broadcast_text}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"👥 Отримувачів: <b>{count}</b> активних користувачів\n\n"
+        f"❓ Підтвердити розсилку?"
+    )
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ Підтвердити розсилку", callback_data="admin_broadcast_confirm")],
+        [InlineKeyboardButton(text="❌ Скасувати", callback_data="admin_main")]
+    ])
+    
+    await message.answer(preview_text, reply_markup=keyboard, parse_mode="HTML")
+    await state.set_state(AdminStates.broadcast_confirm)
+
+
+@admin_router.callback_query(F.data == "admin_broadcast_confirm")
+async def broadcast_execute(callback: CallbackQuery, state: FSMContext):
+    """Execute broadcast"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer()
+    
+    data = await state.get_data()
+    broadcast_text = data.get('broadcast_text')
+    
+    if not broadcast_text:
+        await callback.message.edit_text("❌ Помилка: повідомлення не знайдено")
+        await state.clear()
+        return
+    
+    # Отримуємо список активних користувачів
+    from database.requests import async_session
+    from database.models import UserPayed
+    from sqlalchemy import select
+    from datetime import datetime
+    import asyncio
+    from aiogram import Bot
+    
+    await callback.message.edit_text(
+        "🔄 <b>РОЗСИЛКА РОЗПОЧАТА</b>\n\n"
+        "⏳ Надсилаю повідомлення...",
+        parse_mode="HTML"
+    )
+    
+    async with async_session() as session:
+        stmt = select(UserPayed).where(UserPayed.date_exp > datetime.now())
+        result = await session.execute(stmt)
+        active_users = result.scalars().all()
+    
+    # Надсилаємо повідомлення
+    success_count = 0
+    fail_count = 0
+    
+    bot = callback.bot
+    
+    for user in active_users:
+        try:
+            await bot.send_message(user.tg_id, broadcast_text, parse_mode="HTML")
+            success_count += 1
+            await asyncio.sleep(0.05)  # Затримка щоб не перевантажити API
+        except Exception as e:
+            logger.warning(f"Не вдалося надіслати повідомлення {user.tg_id}: {e}")
+            fail_count += 1
+    
+    # Результат
+    result_text = (
+        f"✅ <b>РОЗСИЛКА ЗАВЕРШЕНА</b>\n\n"
+        f"📊 Статистика:\n"
+        f"• Успішно: <b>{success_count}</b>\n"
+        f"• Помилки: <b>{fail_count}</b>\n"
+        f"• Всього: <b>{success_count + fail_count}</b>"
+    )
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
+    
+    await callback.message.edit_text(result_text, reply_markup=keyboard, parse_mode="HTML")
+    await state.clear()
+    
+    logger.info(f"[ADMIN] Broadcast completed: {success_count} success, {fail_count} failed")
