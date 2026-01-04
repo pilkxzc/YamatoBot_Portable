@@ -105,6 +105,20 @@ async def go_pay(tg_id:int):
 async def add_userpayes(tg_id:int, price_plan:float, day_plan:int, tg_link:str, disc_link:str):
     async with async_session() as session:
         try:
+            # 1. Спочатку перевіряємо/створюємо запис у таблиці User
+            user_record = await session.scalar(select(User).where(User.tg_id == tg_id))
+            if not user_record:
+                # Створюємо користувача якщо його немає
+                new_user_record = User(
+                    tg_id=tg_id,
+                    user_name="Unknown",  # Буде оновлено при /start
+                    date_reg=datetime.now()
+                )
+                session.add(new_user_record)
+                await session.flush()  # Зберігаємо перед створенням підписки
+                logging.info(f"✅ Створено запис користувача в таблиці User для {tg_id}")
+            
+            # 2. Тепер працюємо з таблицею UserPayed
             user = await session.scalar(select(UserPayed).where(UserPayed.tg_id == tg_id))
             now1 = datetime.now()
             expiration = now1 + timedelta(days=day_plan)
@@ -112,6 +126,7 @@ async def add_userpayes(tg_id:int, price_plan:float, day_plan:int, tg_link:str, 
             notif_x = []
             for x in notification_day:
                 notif_x.append(expiration - timedelta(days=x))
+            
             if not user:
                 new_user = UserPayed(
                     tg_id=tg_id,
@@ -125,7 +140,7 @@ async def add_userpayes(tg_id:int, price_plan:float, day_plan:int, tg_link:str, 
                     date_notif3=notif_x[2]
                 )
                 session.add(new_user)
-                await session.commit()
+                logging.info(f"✅ Створено підписку для {tg_id} на {day_plan} днів")
             else:
                 user.date_start=now1
                 user.date_exp = expiration
@@ -135,7 +150,9 @@ async def add_userpayes(tg_id:int, price_plan:float, day_plan:int, tg_link:str, 
                 user.date_notif1=notif_x[0]
                 user.date_notif2=notif_x[1]
                 user.date_notif3=notif_x[2]
-                await session.commit()
+                logging.info(f"✅ Оновлено підписку для {tg_id} на {day_plan} днів")
+            
+            await session.commit()
             return True
         except Exception as e:
             logging.error(f"user to pay -  but {e}")

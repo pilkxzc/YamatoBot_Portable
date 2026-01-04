@@ -4,6 +4,7 @@
 Синхронізація всіх баз даних між собою:
 - db.sqlite3 (головна) ⟷ Supabase
 - discord_bot.db ⟷ db.sqlite3 ⟷ Supabase
+- АВТОМАТИЧНО ВИПРАВЛЯЄ РОЗБІЖНОСТІ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
@@ -13,11 +14,11 @@ import sqlite3
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from pathlib import Path
-from sqlalchemy import select
+from sqlalchemy import select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 
 # Імпорт моделей головної БД
-from database.models import async_session as main_session, User, UserPayed
+from database.models import async_session as main_session, User, UserPayed, UserOrder
 from database.supabase_client import supabase_client
 
 logger = logging.getLogger(__name__)
@@ -27,7 +28,7 @@ class FullDatabaseSync:
     """Повна синхронізація всіх баз даних"""
     
     def __init__(self):
-        self.sync_interval = 300  # 5 хвилин
+        self.sync_interval = 60  # 1 хвилина (більш часта синхронізація)
         self.is_running = False
         self._task = None
         
@@ -85,32 +86,82 @@ class FullDatabaseSync:
             logger.info("🔄 Початок повної синхронізації")
             logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
             
+            # 0. АВТОМАТИЧНЕ ВИПРАВЛЕННЯ: створити User для всіх UserPayed
+            await self.auto_fix_missing_users()
+            
             # 1. Перевірка Supabase
-            if not await supabase_client.health_check():
-                logger.error("❌ Supabase недоступний, пропускаємо синхронізацію")
-                return
+            supabase_available = await supabase_client.health_check()
+            if not supabase_available:
+                logger.warning("⚠️ Supabase недоступний, синхронізація тільки локально")
             
             # 2. Синхронізація Discord DB → Main DB
             discord_synced = await self.sync_discord_to_main()
             
-            # 3. Синхронізація Main DB → Supabase
-            users_synced = await self.sync_main_to_supabase_users()
-            subs_synced = await self.sync_main_to_supabase_subscriptions()
-            
-            # 4. Синхронізація Supabase → Main DB (зворотня)
-            supabase_synced = await self.sync_supabase_to_main()
+            # 3. Синхронізація Main DB → Supabase (якщо доступний)
+            if supabase_available:
+                users_synced = await self.sync_main_to_supabase_users()
+                subs_synced = await self.sync_main_to_supabase_subscriptions()
+                
+                # 4. Синхронізація Supabase → Main DB (зворотня)
+                supabase_synced = await self.sync_supabase_to_main()
+            else:
+                users_synced = 0
+                subs_synced = 0
+                supabase_synced = 0
             
             logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
             logger.info(f"✅ Синхронізація завершена:")
             logger.info(f"   📊 Discord → Main: {discord_synced}")
-            logger.info(f"   📤 Main → Supabase: {users_synced} користувачів, {subs_synced} підписок")
-            logger.info(f"   📥 Supabase → Main: {supabase_synced}")
+            if supabase_available:
+                logger.info(f"   📤 Main → Supabase: {users_synced} користувачів, {subs_synced} підписок")
+                logger.info(f"   📥 Supabase → Main: {supabase_synced}")
             logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
             
         except Exception as e:
             logger.error(f"❌ Помилка синхронізації: {e}")
             import traceback
             traceback.print_exc()
+    
+    async def auto_fix_missing_users(self) -> int:
+        """
+        АВТОМАТИЧНЕ ВИПРАВЛЕННЯ: створює User для всіх UserPayed
+        Гарантує що таблиці завжди синхронізовані
+        """
+        try:
+            async with main_session() as session:
+                # Отримати всі UserPayed записи
+                result = await session.execute(select(UserPayed))
+                payed_users = result.scalars().all()
+                
+                fixed_count = 0
+                for payed_user in payed_users:
+                    tg_id = payed_user.tg_id
+                    
+                    # Перевірити чи існує User
+                    user_result = await session.execute(
+                        select(User).where(User.tg_id == tg_id)
+                    )
+                    existing_user = user_result.scalar_one_or_none()
+                    
+                    if not existing_user:
+                        # Створити User
+                        new_user = User(
+                            tg_id=tg_id,
+                            user_name="Unknown",
+                            date_reg=payed_user.date_start or datetime.utcnow()
+                        )
+                        session.add(new_user)
+                        fixed_count += 1
+                        logger.info(f"   🔧 Автоматично створено User для {tg_id}")
+                
+                if fixed_count > 0:
+                    await session.commit()
+                    logger.info(f"✅ Автоматично виправлено {fixed_count} записів")
+                
+                return fixed_count
+        except Exception as e:
+            logger.error(f"❌ Помилка автоматичного виправлення: {e}")
+            return 0
     
     async def sync_discord_to_main(self) -> int:
         """

@@ -1,8 +1,64 @@
-from sqlalchemy import BigInteger, String, ForeignKey, DateTime, Text, Integer
+from sqlalchemy import BigInteger, String, ForeignKey, DateTime, Text, Integer, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.ext.asyncio import AsyncAttrs, async_sessionmaker, create_async_engine
+import sqlite3
+from pathlib import Path
+
 engine = create_async_engine(url="sqlite+aiosqlite:///db.sqlite3")
 async_session = async_sessionmaker(engine)
+
+
+def setup_triggers():
+    """Встановлює SQL тригери для автоматичної синхронізації при старті"""
+    db_path = Path("db.sqlite3")
+    if not db_path.exists():
+        return
+    
+    try:
+        conn = sqlite3.connect(str(db_path))
+        cursor = conn.cursor()
+        
+        # Тригер: автоматично створювати User при створенні UserPayed
+        cursor.execute("""
+            CREATE TRIGGER IF NOT EXISTS auto_create_user_on_userpayed_insert
+            AFTER INSERT ON userpayed
+            FOR EACH ROW
+            WHEN NOT EXISTS (SELECT 1 FROM users WHERE tg_id = NEW.tg_id)
+            BEGIN
+                INSERT INTO users (tg_id, user_name, date_reg)
+                VALUES (NEW.tg_id, 'Unknown', NEW.date_start);
+            END;
+        """)
+        
+        # Тригер: автоматично створювати User при оновленні UserPayed
+        cursor.execute("""
+            CREATE TRIGGER IF NOT EXISTS auto_update_user_on_userpayed_update
+            AFTER UPDATE ON userpayed
+            FOR EACH ROW
+            WHEN NOT EXISTS (SELECT 1 FROM users WHERE tg_id = NEW.tg_id)
+            BEGIN
+                INSERT INTO users (tg_id, user_name, date_reg)
+                VALUES (NEW.tg_id, 'Unknown', NEW.date_start);
+            END;
+        """)
+        
+        # Тригер: автоматично створювати User при створенні UserOrder
+        cursor.execute("""
+            CREATE TRIGGER IF NOT EXISTS auto_create_user_on_userorder_insert
+            AFTER INSERT ON userorder
+            FOR EACH ROW
+            WHEN NOT EXISTS (SELECT 1 FROM users WHERE tg_id = NEW.tg_id)
+            BEGIN
+                INSERT INTO users (tg_id, user_name, date_reg)
+                VALUES (NEW.tg_id, COALESCE(NEW.name, 'Unknown'), NEW.date_reg);
+            END;
+        """)
+        
+        conn.commit()
+        conn.close()
+        print("✅ SQL тригери встановлено")
+    except Exception as e:
+        print(f"⚠️ Помилка встановлення тригерів: {e}")
 
 
 class Base(AsyncAttrs, DeclarativeBase):
@@ -81,6 +137,11 @@ class ScheduledBlock(Base):
 
 
 async def async_main():
+    """Ініціалізація бази даних"""
+    # Спочатку створюємо таблиці
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    
+    # Потім встановлюємо тригери (синхронно, бо SQLite)
+    setup_triggers()
 
