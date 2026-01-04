@@ -116,6 +116,9 @@ async def admin_dashboard(message: Message, state: FSMContext):
             InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
         ],
         [
+            InlineKeyboardButton(text="⏰ Нагадування підписки", callback_data="admin_subscription_reminder")
+        ],
+        [
             InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard"),
             InlineKeyboardButton(text="🔄 Синхронізація БД", callback_data="admin_sync_databases")
         ]
@@ -179,6 +182,9 @@ async def admin_main_callback(callback: CallbackQuery, state: FSMContext):
         [
             InlineKeyboardButton(text="🔍 Пошук", callback_data="admin_search_user"),
             InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
+        ],
+        [
+            InlineKeyboardButton(text="⏰ Нагадування підписки", callback_data="admin_subscription_reminder")
         ],
         [
             InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard"),
@@ -1666,3 +1672,134 @@ async def broadcast_execute(callback: CallbackQuery, state: FSMContext):
     await state.clear()
     
     logger.info(f"[ADMIN] Broadcast completed: {success_count} success, {fail_count} failed")
+
+
+# ==================== SUBSCRIPTION REMINDER ====================
+@admin_router.callback_query(F.data == "admin_subscription_reminder")
+async def subscription_reminder(callback: CallbackQuery):
+    """Send subscription expiration reminders to all active users"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer()
+    
+    # Показуємо підтвердження
+    text = (
+        "<b>⏰ НАГАДУВАННЯ ПРО ПІДПИСКУ</b>\n\n"
+        "📨 Розіслати всім користувачам повідомлення про залишок часу підписки?\n\n"
+        "ℹ️ Повідомлення отримають тільки користувачі з активною підпискою"
+    )
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ Підтвердити", callback_data="admin_subscription_reminder_confirm")],
+        create_back_button("admin_main")[0]
+    ])
+    
+    try:
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
+    except:
+        await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+
+
+@admin_router.callback_query(F.data == "admin_subscription_reminder_confirm")
+async def subscription_reminder_execute(callback: CallbackQuery):
+    """Execute subscription reminder broadcast"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer()
+    
+    # Показуємо процес
+    await callback.message.edit_text(
+        "<b>⏰ ВІДПРАВКА НАГАДУВАНЬ...</b>\n\n"
+        "⏳ Обробка користувачів...",
+        parse_mode="HTML"
+    )
+    
+    # Отримуємо bot instance
+    bot = callback.bot
+    
+    # Отримуємо всіх користувачів з активною підпискою
+    from database.requests import async_session
+    from database.models import UserPayed, User
+    from sqlalchemy import select
+    
+    success_count = 0
+    fail_count = 0
+    
+    try:
+        async with async_session() as session:
+            # Отримуємо користувачів з date_exp в майбутньому з JOIN до User
+            result = await session.execute(
+                select(UserPayed, User)
+                .join(User, UserPayed.tg_id == User.tg_id, isouter=True)
+                .where(UserPayed.date_exp > datetime.now())
+            )
+            users_data = result.all()
+            
+            logger.info(f"[ADMIN] Sending subscription reminders to {len(users_data)} users")
+            
+            for user_payed, user in users_data:
+                try:
+                    # Рахуємо залишок днів
+                    days_left = (user_payed.date_exp - datetime.now()).days
+                    hours_left = int((user_payed.date_exp - datetime.now()).total_seconds() / 3600)
+                    
+                    # Формуємо повідомлення
+                    if days_left > 0:
+                        time_text = f"<b>{days_left} днів</b>"
+                    elif hours_left > 0:
+                        time_text = f"<b>{hours_left} годин</b>"
+                    else:
+                        minutes_left = int((user_payed.date_exp - datetime.now()).total_seconds() / 60)
+                        time_text = f"<b>{minutes_left} хвилин</b>"
+                    
+                    # Отримуємо ім'я користувача
+                    user_name = user.user_name if user else 'користувач'
+                    
+                    message_text = (
+                        f"⏰ <b>НАГАДУВАННЯ ПРО ПІДПИСКУ</b>\n\n"
+                        f"👤 Вітаємо, <b>{user_name}</b>!\n\n"
+                        f"📅 Ваша підписка закінчується через: {time_text}\n"
+                        f"🕐 Дата завершення: <b>{user_payed.date_exp.strftime('%d.%m.%Y %H:%M')}</b>\n\n"
+                        f"💳 Щоб продовжити підписку, натисніть /payment\n\n"
+                        f"❤️ Дякуємо, що з нами!"
+                    )
+                    
+                    await bot.send_message(
+                        chat_id=user_payed.tg_id,
+                        text=message_text,
+                        parse_mode="HTML"
+                    )
+                    
+                    success_count += 1
+                    await asyncio.sleep(0.05)  # Антиспам
+                    
+                except Exception as e:
+                    logger.warning(f"Не вдалося надіслати нагадування {user_payed.tg_id}: {e}")
+                    fail_count += 1
+    
+    except Exception as e:
+        logger.error(f"Error sending subscription reminders: {e}")
+        await callback.message.edit_text(
+            f"❌ <b>ПОМИЛКА</b>\n\n{str(e)}",
+            parse_mode="HTML"
+        )
+        return
+    
+    # Результат
+    result_text = (
+        f"✅ <b>НАГАДУВАННЯ ВІДПРАВЛЕНО</b>\n\n"
+        f"📊 Статистика:\n"
+        f"• Успішно: <b>{success_count}</b>\n"
+        f"• Помилки: <b>{fail_count}</b>\n"
+        f"• Всього: <b>{success_count + fail_count}</b>"
+    )
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
+    
+    await callback.message.edit_text(result_text, reply_markup=keyboard, parse_mode="HTML")
+    
+    logger.info(f"[ADMIN] Subscription reminders sent: {success_count} success, {fail_count} failed")
