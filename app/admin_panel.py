@@ -116,7 +116,8 @@ async def admin_dashboard(message: Message, state: FSMContext):
             InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
         ],
         [
-            InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard")
+            InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard"),
+            InlineKeyboardButton(text="🔄 Синхронізація БД", callback_data="admin_sync_databases")
         ]
     ])
     
@@ -180,7 +181,8 @@ async def admin_main_callback(callback: CallbackQuery, state: FSMContext):
             InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
         ],
         [
-            InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard")
+            InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard"),
+            InlineKeyboardButton(text="🔄 Синхронізація БД", callback_data="admin_sync_databases")
         ]
     ])
     
@@ -242,7 +244,8 @@ async def admin_refresh_dashboard(callback: CallbackQuery):
                 InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
             ],
             [
-                InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard")
+                InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_refresh_dashboard"),
+                InlineKeyboardButton(text="🔄 Синхронізація БД", callback_data="admin_sync_databases")
             ]
         ])
         
@@ -250,6 +253,84 @@ async def admin_refresh_dashboard(callback: CallbackQuery):
     except Exception as e:
         logger.error(f"Error refreshing dashboard: {e}")
         await callback.answer("❌ Не вдалося оновити", show_alert=True)
+
+
+@admin_router.callback_query(F.data == "admin_sync_databases")
+async def admin_sync_databases(callback: CallbackQuery):
+    """Manual database synchronization"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer("🔄 Синхронізація розпочата...", show_alert=False)
+    
+    try:
+        # Import full_sync
+        from database.full_sync import full_sync
+        
+        # Show initial status
+        status = await full_sync.get_sync_status()
+        
+        status_text = (
+            "🔄 <b>СИНХРОНІЗАЦІЯ БАЗ ДАНИХ</b>\n\n"
+            f"<b>📊 Поточний стан:</b>\n"
+            f"🔹 Головна БД (Main):\n"
+            f"   👤 Користувачів: {status['databases']['main']['users']}\n"
+            f"   💳 Підписок: {status['databases']['main']['subscriptions']}\n\n"
+            f"🔹 Discord БД:\n"
+            f"   👤 Користувачів: {status['databases']['discord']['users']}\n\n"
+            f"🔹 Supabase (хмара):\n"
+            f"   👤 Користувачів: {status['databases']['supabase']['users']}\n\n"
+            f"⏱ Інтервал: {status['interval']} сек\n"
+            f"▶️ Статус: {'Запущено' if status['is_running'] else 'Зупинено'}\n\n"
+            "⏳ <i>Виконання синхронізації...</i>"
+        )
+        
+        msg = await callback.message.edit_text(status_text, parse_mode="HTML")
+        
+        # Perform sync
+        await full_sync.manual_sync()
+        
+        # Get updated status
+        new_status = await full_sync.get_sync_status()
+        
+        result_text = (
+            "✅ <b>СИНХРОНІЗАЦІЯ ЗАВЕРШЕНА</b>\n\n"
+            f"<b>📊 Результат:</b>\n"
+            f"🔹 Головна БД (Main):\n"
+            f"   👤 Користувачів: {new_status['databases']['main']['users']}\n"
+            f"   💳 Підписок: {new_status['databases']['main']['subscriptions']}\n\n"
+            f"🔹 Discord БД:\n"
+            f"   👤 Користувачів: {new_status['databases']['discord']['users']}\n\n"
+            f"🔹 Supabase (хмара):\n"
+            f"   👤 Користувачів: {new_status['databases']['supabase']['users']}\n\n"
+            f"✅ <b>Всі бази даних синхронізовані!</b>\n"
+            f"⏰ Час: {datetime.now().strftime('%H:%M:%S')}"
+        )
+        
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🔄 Синхронізувати знову", callback_data="admin_sync_databases")],
+            [InlineKeyboardButton(text="⬅️ Назад", callback_data="admin_main")]
+        ])
+        
+        await msg.edit_text(result_text, reply_markup=keyboard, parse_mode="HTML")
+        
+    except ImportError:
+        await callback.answer("❌ Модуль синхронізації недоступний", show_alert=True)
+    except Exception as e:
+        logger.error(f"Sync error: {e}")
+        error_text = (
+            "❌ <b>ПОМИЛКА СИНХРОНІЗАЦІЇ</b>\n\n"
+            f"Деталі: {str(e)}\n\n"
+            "Спробуйте пізніше або зверніться до розробника."
+        )
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="⬅️ Назад", callback_data="admin_main")]
+        ])
+        try:
+            await callback.message.edit_text(error_text, reply_markup=keyboard, parse_mode="HTML")
+        except:
+            await callback.message.answer(error_text, reply_markup=keyboard, parse_mode="HTML")
 
 
 # ==================== USER MANAGEMENT ====================

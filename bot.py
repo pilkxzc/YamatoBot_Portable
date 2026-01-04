@@ -20,14 +20,14 @@ from app.asheduler import UserExpirationScheduler, UserNotification
 from app.trackerusdt import PaymentTrackerUSDT
 from console_fix import setup_stable_console
 
-# 🔥 Supabase Integration
+# 🔥 Full Database Sync (всі БД між собою + Supabase)
 try:
-    from database.sync_to_supabase import supabase_sync
-    SUPABASE_AVAILABLE = True
-    logging.info("[OK] Supabase sync module loaded")
+    from database.full_sync import full_sync
+    FULL_SYNC_AVAILABLE = True
+    logging.info("[OK] Full database sync module loaded")
 except ImportError as e:
-    SUPABASE_AVAILABLE = False
-    logging.warning(f"[WARNING] Supabase sync not available: {e}")
+    FULL_SYNC_AVAILABLE = False
+    logging.warning(f"[WARNING] Full database sync not available: {e}")
 
 # from bot_sync import init_sync_service, sync_user_subscription, sync_user_data 
 load_dotenv()
@@ -92,19 +92,15 @@ async def main():
     # Initialize database
     await async_main()
     
-    # 🔥 Initialize Supabase Sync
-    if SUPABASE_AVAILABLE and os.getenv("ENABLE_SUPABASE_SYNC", "false").lower() == "true":
+    # 🔄 Initialize Full Database Sync (Discord + Main + Supabase)
+    if FULL_SYNC_AVAILABLE:
         try:
-            await supabase_sync.start()
-            logging.info("[OK] Supabase sync service started")
-            
-            # Виконати початкову синхронізацію
-            await supabase_sync.sync_all()
-            logging.info("[OK] Initial Supabase sync completed")
+            await full_sync.start()
+            logging.info("🔄 Повна синхронізація БД запущена (Discord ⟷ Main ⟷ Supabase)")
         except Exception as e:
-            logging.error(f"[ERROR] Failed to start Supabase sync: {e}")
+            logging.error(f"❌ Помилка запуску синхронізації: {e}")
     else:
-        logging.info("ℹ️  Supabase sync is disabled")
+        logging.warning("⚠️ Синхронізація БД недоступна")
     
     # Initialize bot synchronization service (commented out for now)
     # await init_sync_service()
