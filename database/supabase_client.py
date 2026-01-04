@@ -62,7 +62,7 @@ class SupabaseClient:
             return False
         try:
             result = await asyncio.to_thread(
-                self.client.table('users').upsert(user_data).execute
+                self.client.table('users').upsert(user_data, on_conflict='tg_id').execute
             )
             logger.info(f"[OK] User {user_data.get('tg_id')} synced to Supabase")
             return True
@@ -107,6 +107,7 @@ class SupabaseClient:
         if not self.is_available():
             return False
         try:
+            # Якщо є id - оновлюємо, інакше створюємо
             result = await asyncio.to_thread(
                 self.client.table('subscriptions').upsert(subscription_data).execute
             )
@@ -134,6 +135,43 @@ class SupabaseClient:
             return None
         except Exception as e:
             logger.error(f"[ERROR] Failed to get subscription for user {user_id}: {e}")
+            return None
+    
+    # ═══════════════════════════════════════════════════════════
+    # [ORDER] USER ORDER OPERATIONS
+    # ═══════════════════════════════════════════════════════════
+    
+    async def upsert_order(self, order_data: Dict[str, Any]) -> bool:
+        """Додати або оновити замовлення користувача"""
+        if not self.is_available():
+            return False
+        try:
+            result = await asyncio.to_thread(
+                self.client.table('user_orders').upsert(order_data, on_conflict='tg_id').execute
+            )
+            logger.info(f"[OK] Order for user {order_data.get('tg_id')} synced")
+            return True
+        except Exception as e:
+            logger.error(f"[ERROR] Failed to upsert order: {e}")
+            return False
+    
+    async def get_user_order(self, tg_id: int) -> Optional[Dict[str, Any]]:
+        """Отримати замовлення користувача"""
+        if not self.is_available():
+            return None
+        try:
+            result = await asyncio.to_thread(
+                lambda: self.client.table('user_orders')
+                .select('*')
+                .eq('tg_id', tg_id)
+                .limit(1)
+                .execute()
+            )
+            if result.data:
+                return result.data[0]
+            return None
+        except Exception as e:
+            logger.error(f"[ERROR] Failed to get order for user {tg_id}: {e}")
             return None
     
     # ═══════════════════════════════════════════════════════════

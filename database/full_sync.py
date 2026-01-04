@@ -101,26 +101,40 @@ class FullDatabaseSync:
             if supabase_available:
                 users_synced = await self.sync_main_to_supabase_users()
                 subs_synced = await self.sync_main_to_supabase_subscriptions()
+                orders_synced = await self.sync_main_to_supabase_orders()
+                funnels_synced = await self.sync_main_to_supabase_funnels()
+                influencers_synced = await self.sync_main_to_supabase_influencers()
                 
                 # 4. Синхронізація Supabase → Main DB (зворотня)
                 supabase_synced = await self.sync_supabase_to_main()
             else:
                 users_synced = 0
                 subs_synced = 0
+                orders_synced = 0
+                funnels_synced = 0
+                influencers_synced = 0
                 supabase_synced = 0
             
             logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
             logger.info(f"✅ Синхронізація завершена:")
             logger.info(f"   📊 Discord → Main: {discord_synced}")
             if supabase_available:
-                logger.info(f"   📤 Main → Supabase: {users_synced} користувачів, {subs_synced} підписок")
+                logger.info(f"   📤 Main → Supabase:")
+                logger.info(f"      • {users_synced} користувачів")
+                logger.info(f"      • {subs_synced} підписок")
+                logger.info(f"      • {orders_synced} замовлень")
+                logger.info(f"      • {funnels_synced} воронок")
+                logger.info(f"      • {influencers_synced} інфлюенсерів")
                 logger.info(f"   📥 Supabase → Main: {supabase_synced}")
             logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+            
+            return True
             
         except Exception as e:
             logger.error(f"❌ Помилка синхронізації: {e}")
             import traceback
             traceback.print_exc()
+            return False
     
     async def auto_fix_missing_users(self) -> int:
         """
@@ -243,17 +257,27 @@ class FullDatabaseSync:
                 result = await session.execute(select(User))
                 users = result.scalars().all()
                 
+                if not users:
+                    logger.info("ℹ️ Немає користувачів для синхронізації")
+                    return 0
+                
                 synced_count = 0
                 for user in users:
+                    # Відправляємо обидва поля: user_name (username) і name (ім'я)
                     user_data = {
                         'tg_id': user.tg_id,
-                        'username': user.user_name if hasattr(user, 'user_name') else None,
-                        'created_at': user.date_reg.isoformat() if user.date_reg else None,
+                        'user_name': user.user_name if hasattr(user, 'user_name') else None,
+                        'name': user.user_name if hasattr(user, 'user_name') else 'Unknown',  # Використовуємо username як ім'я якщо немає іншого
+                        'date_reg': user.date_reg.isoformat() if user.date_reg else None,
+                        'created_at': user.date_reg.isoformat() if user.date_reg else datetime.utcnow().isoformat(),
                         'updated_at': datetime.utcnow().isoformat()
                     }
                     
                     if await supabase_client.upsert_user(user_data):
                         synced_count += 1
+                        logger.debug(f"✅ Синхронізовано користувача {user.tg_id}: {user.user_name}")
+                    else:
+                        logger.warning(f"⚠️ Не вдалося синхронізувати користувача {user.tg_id}")
                 
                 logger.info(f"✅ Main → Supabase: {synced_count} користувачів")
                 return synced_count
@@ -274,24 +298,86 @@ class FullDatabaseSync:
                 
                 synced_count = 0
                 for sub in subscriptions:
+                    # Перевіряємо чи існує підписка для цього користувача
+                    existing = await supabase_client.get_user_subscription(sub.tg_id)
+                    
+                    # ✅ ПОВНА СИНХРОНІЗАЦІЯ ВСІХ ПОЛІВ
                     sub_data = {
                         'user_id': sub.tg_id,
                         'plan_type': 'standard',
                         'start_date': sub.date_start.isoformat() if sub.date_start else None,
                         'end_date': sub.date_exp.isoformat() if sub.date_exp else None,
+                        'price_plan': float(sub.price_plan) if sub.price_plan else 0.0,
+                        
+                        # 🔗 Посилання на Telegram і Discord
+                        'tg_link': sub.tg_link if hasattr(sub, 'tg_link') and sub.tg_link else None,
+                        'disc_link': sub.disc_link if hasattr(sub, 'disc_link') and sub.disc_link else None,
+                        
+                        # 📅 Дати нотифікацій (за 3, 5 та 7 днів до закінчення)
+                        'date_notif1': sub.date_notif1.isoformat() if hasattr(sub, 'date_notif1') and sub.date_notif1 else None,
+                        'date_notif2': sub.date_notif2.isoformat() if hasattr(sub, 'date_notif2') and sub.date_notif2 else None,
+                        'date_notif3': sub.date_notif3.isoformat() if hasattr(sub, 'date_notif3') and sub.date_notif3 else None,
+                        
+                        # ✅ Статус активності
                         'is_active': datetime.utcnow() < sub.date_exp if sub.date_exp else False,
-                        'created_at': sub.date_start.isoformat() if sub.date_start else None,
                         'updated_at': datetime.utcnow().isoformat()
                     }
                     
+                    # Якщо підписка існує, додаємо created_at, інакше створюємо нову
+                    if existing:
+                        sub_data['id'] = existing['id']  # Оновлюємо існуючу
+                        sub_data['created_at'] = existing.get('created_at')
+                    else:
+                        sub_data['created_at'] = sub.date_start.isoformat() if sub.date_start else datetime.utcnow().isoformat()
+                    
                     if await supabase_client.upsert_subscription(sub_data):
                         synced_count += 1
+                        logger.debug(f"✅ Синхронізовано підписку {sub.tg_id}: {sub.date_exp}")
                 
                 logger.info(f"✅ Main → Supabase: {synced_count} підписок")
                 return synced_count
                 
         except Exception as e:
             logger.error(f"❌ Помилка синхронізації Main → Supabase (subs): {e}")
+            return 0
+    
+    async def sync_main_to_supabase_orders(self) -> int:
+        """
+        Синхронізація замовлень з головної БД в Supabase
+        db.sqlite3 → Supabase (user_orders)
+        """
+        try:
+            async with main_session() as session:
+                result = await session.execute(select(UserOrder))
+                orders = result.scalars().all()
+                
+                if not orders:
+                    logger.debug("ℹ️ Немає замовлень для синхронізації")
+                    return 0
+                
+                synced_count = 0
+                for order in orders:
+                    # ✅ ПОВНА СИНХРОНІЗАЦІЯ ВСІХ ПОЛІВ ЗАМОВЛЕННЯ
+                    order_data = {
+                        'tg_id': order.tg_id,
+                        'date_reg': order.date_reg.isoformat() if order.date_reg else None,
+                        'date_exp': order.date_exp.isoformat() if order.date_exp else None,
+                        'price_plan': float(order.price_plan) if order.price_plan else 0.0,
+                        'day_plan': order.day_plan if hasattr(order, 'day_plan') and order.day_plan else None,
+                        'name': order.name if hasattr(order, 'name') and order.name else None,
+                        'email': order.email if hasattr(order, 'email') and order.email else None,
+                        'created_at': order.date_reg.isoformat() if order.date_reg else datetime.utcnow().isoformat()
+                    }
+                    
+                    if await supabase_client.upsert_order(order_data):
+                        synced_count += 1
+                        logger.debug(f"✅ Синхронізовано замовлення {order.tg_id}")
+                
+                logger.info(f"✅ Main → Supabase: {synced_count} замовлень")
+                return synced_count
+                
+        except Exception as e:
+            logger.error(f"❌ Помилка синхронізації Main → Supabase (orders): {e}")
             return 0
     
     async def sync_supabase_to_main(self) -> int:
