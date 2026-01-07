@@ -45,12 +45,22 @@ class UserExpirationScheduler:
         self.redis_client = None
         
     async def start(self):
+        # Перевірка кожну хвилину для швидкої реакції
         self.scheduler.add_job(
             self.check_expired_users,
             trigger=CronTrigger(minute="*"),
             id='check_expired_users',
             replace_existing=True
         )
+        
+        # Повна перевірка раз на 24 години (о 03:00 ночі)
+        self.scheduler.add_job(
+            self.full_subscription_check,
+            trigger=CronTrigger(hour=3, minute=0),
+            id='full_subscription_check_24h',
+            replace_existing=True
+        )
+        
         self.scheduler.start()
         try:
             # Use shared Redis client with fakeredis fallback
@@ -59,7 +69,90 @@ class UserExpirationScheduler:
         except Exception as e:
             logger.warning(f"Redis unavailable, using in-memory fallback: {e}")
             self.redis_client = None
-        logger.info("Планировщик Kick from Chat запущен")
+        logger.info("✅ Планувальник Kick from Chat запущено")
+        
+        # Запускаємо повну перевірку одразу при старті
+        logger.info("🔍 Запуск початкової перевірки підписок...")
+        await self.full_subscription_check()
+
+    async def full_subscription_check(self):
+        """Повна перевірка всіх підписок та кік з Telegram + Discord"""
+        logger.info("="*50)
+        logger.info("🔍 [24H CHECK] Початок повної перевірки підписок...")
+        logger.info("="*50)
+        
+        kicked_count = 0
+        error_count = 0
+        
+        try:
+            # Отримуємо всіх користувачів з простроченою підпискою
+            list_id = await rq.get_id_run_out()
+            logger.info(f"📋 Знайдено {len(list_id)} користувачів з простроченою підпискою")
+            
+            for user_id in list_id:
+                try:
+                    # Перевіряємо чи не адмін
+                    try:
+                        member = await self.bot.get_chat_member(self.group_id, user_id)
+                        if member.status in ("administrator", "creator"):
+                            logger.info(f"⏭️ Пропуск: {user_id} є адміністратором")
+                            continue
+                    except Exception as e:
+                        logger.warning(f"⚠️ Не вдалося перевірити {user_id}: {e}")
+                    
+                    # Кік з Telegram групи
+                    try:
+                        await self.bot.ban_chat_member(chat_id=self.group_id, user_id=user_id)
+                        await self.bot.unban_chat_member(chat_id=self.group_id, user_id=user_id)
+                        logger.info(f"✅ Кік з Telegram: {user_id}")
+                        kicked_count += 1
+                    except Exception as e:
+                        logger.error(f"❌ Помилка кіку з Telegram {user_id}: {e}")
+                        error_count += 1
+                        continue
+                    
+                    # Кік з Discord через Redis
+                    await self.send_discord_kick(user_id)
+                    
+                    # Видаляємо з бази даних
+                    await rq.delete_user_by_id(user_id)
+                    
+                    # Сповіщаємо користувача
+                    try:
+                        text = "⚠️ Увага! Термін дії вашої підписки закінчився.\n\n💳 Для продовження натисніть /payment"
+                        await self.bot.send_message(chat_id=int(user_id), text=text, reply_markup=kb.keyboard_main)
+                    except Exception:
+                        pass  # Користувач міг заблокувати бота
+                    
+                    # Сповіщаємо адмінів
+                    try:
+                        data = await rq.get_email_name_to_id(user_id)
+                        chat = await self.bot.get_chat(user_id)
+                        uname = f"@{chat.username}" if getattr(chat, "username", None) else "—"
+                        full_name = getattr(chat, "full_name", None) or data[0]
+                        
+                        text1 = (
+                            f"👋 Закінчився термін підписки:\n"
+                            f"👤 {full_name} ({uname})\n"
+                            f"🆔 ID: {user_id}\n"
+                            f"📧 Email: {data[1]}\n"
+                        )
+                        await send_admin_receiver(text1, self.bot, self.admin_receiver)
+                    except Exception as e:
+                        logger.warning(f"Не вдалося надіслати сповіщення адміну: {e}")
+                        
+                except Exception as e:
+                    logger.error(f"❌ Помилка обробки {user_id}: {e}")
+                    error_count += 1
+                    
+        except Exception as e:
+            logger.error(f"❌ Помилка повної перевірки: {e}")
+        
+        logger.info("="*50)
+        logger.info(f"✅ [24H CHECK] Перевірка завершена:")
+        logger.info(f"   - Кікнуто: {kicked_count}")
+        logger.info(f"   - Помилок: {error_count}")
+        logger.info("="*50)
 
     async def check_expired_users(self):
         try:

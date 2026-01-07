@@ -50,6 +50,7 @@ signal.signal(signal.SIGTERM, signal_handler)
 signal.signal(signal.SIGINT, signal_handler)
 from datetime import datetime, timedelta
 from typing import Optional
+import aiosqlite
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -348,6 +349,126 @@ async def handle_delete_user(tg_id: int):
         print(f"[OK] Deleted user from database (tg_id={tg_id})")
 
 
+# ============= Subscription Check Functions =============
+MAIN_DB_PATH = str(ROOT / "db.sqlite3")  # Main bot database with subscriptions
+
+async def get_expired_subscriptions():
+    """Get list of tg_ids with expired subscriptions from main database"""
+    expired_users = []
+    try:
+        async with aiosqlite.connect(MAIN_DB_PATH) as db:
+            cursor = await db.execute("""
+                SELECT tg_id, date_exp, disc_link 
+                FROM userpayed 
+                WHERE date_exp < datetime('now') 
+                AND disc_link IS NOT NULL 
+                AND disc_link != ''
+            """)
+            rows = await cursor.fetchall()
+            for row in rows:
+                expired_users.append({
+                    "tg_id": row[0],
+                    "date_exp": row[1],
+                    "disc_link": row[2]
+                })
+    except Exception as e:
+        safe_print(f"[ERROR] Failed to get expired subscriptions: {e}")
+    return expired_users
+
+
+async def check_and_kick_expired_subscriptions():
+    """Check subscriptions and kick users from Discord if expired"""
+    safe_print("\n" + "="*50)
+    safe_print("[SUBSCRIPTION CHECK] Starting 24-hour subscription check...")
+    safe_print("="*50)
+    
+    guild = bot.get_guild(GUILD_ID)
+    if not guild:
+        safe_print(f"[ERROR] Guild {GUILD_ID} not found")
+        return
+    
+    # Get expired subscriptions
+    expired_users = await get_expired_subscriptions()
+    safe_print(f"[INFO] Found {len(expired_users)} users with expired subscriptions")
+    
+    kicked_count = 0
+    error_count = 0
+    
+    async with async_session_maker() as session:
+        for user_data in expired_users:
+            tg_id = user_data["tg_id"]
+            disc_link = user_data["disc_link"]
+            date_exp = user_data["date_exp"]
+            
+            safe_print(f"\n[CHECK] Processing tg_id={tg_id}, expired={date_exp}")
+            
+            # Find user in Discord bot database by tg_id
+            user = await get_user_by_tg_id(session, tg_id)
+            if not user:
+                safe_print(f"[WARNING] User tg_id={tg_id} not found in Discord database")
+                continue
+            
+            # Try to find and kick the member
+            member = None
+            if user.name:
+                member = discord.utils.get(guild.members, name=user.name)
+            
+            if member:
+                try:
+                    await member.kick(reason=f"Subscription expired (tg_id={tg_id}, expired={date_exp})")
+                    safe_print(f"[OK] Kicked {member.name} (tg_id={tg_id}) - subscription expired")
+                    kicked_count += 1
+                except discord.errors.Forbidden:
+                    safe_print(f"[ERROR] No permission to kick {member.name}")
+                    error_count += 1
+                except Exception as e:
+                    safe_print(f"[ERROR] Failed to kick {member.name}: {e}")
+                    error_count += 1
+            else:
+                safe_print(f"[WARNING] Member not found in Discord for tg_id={tg_id}, name={user.name}")
+            
+            # Try to delete the invite
+            try:
+                if user.code:
+                    invite = await bot.fetch_invite(user.code)
+                    await invite.delete()
+                    safe_print(f"[OK] Deleted invite code {user.code}")
+            except discord.errors.NotFound:
+                safe_print(f"[INFO] Invite code {user.code} already expired/deleted")
+            except Exception as e:
+                safe_print(f"[WARNING] Could not delete invite: {e}")
+            
+            # Delete user from Discord bot database
+            await delete_user(session, user)
+            safe_print(f"[OK] Removed user from Discord database")
+    
+    safe_print(f"\n{'='*50}")
+    safe_print(f"[SUBSCRIPTION CHECK] Completed:")
+    safe_print(f"   - Kicked: {kicked_count}")
+    safe_print(f"   - Errors: {error_count}")
+    safe_print(f"   - Total processed: {len(expired_users)}")
+    safe_print(f"{'='*50}\n")
+
+
+async def subscription_check_scheduler():
+    """Run subscription check every 24 hours"""
+    # Wait for bot to be ready
+    await bot.wait_until_ready()
+    
+    # Run first check immediately after startup
+    safe_print("[SCHEDULER] Running initial subscription check...")
+    await check_and_kick_expired_subscriptions()
+    
+    # Then run every 24 hours
+    while not bot.is_closed():
+        # Wait 24 hours (86400 seconds)
+        await asyncio.sleep(86400)
+        
+        if not bot.is_closed():
+            safe_print("[SCHEDULER] Running scheduled 24-hour subscription check...")
+            await check_and_kick_expired_subscriptions()
+
+
 # ============= Discord Events =============
 @bot.event
 async def on_ready():
@@ -367,6 +488,13 @@ async def on_ready():
     except Exception as e:
         print(f"[ERROR] Failed to create Redis listener task: {e}")
         return
+    
+    # Start subscription check scheduler (runs immediately + every 24 hours)
+    try:
+        subscription_task = bot.loop.create_task(subscription_check_scheduler())
+        print("[OK] Subscription check scheduler started (runs every 24 hours)")
+    except Exception as e:
+        print(f"[ERROR] Failed to start subscription scheduler: {e}")
 
 
 @bot.event
