@@ -34,10 +34,10 @@ class SupabaseClient:
         """Ініціалізація Supabase клієнта"""
         try:
             self._client = create_client(SUPABASE_URL, SUPABASE_KEY)
-            logger.info("[OK] Supabase client initialized")
+            logger.info("✅ Supabase client initialized")
         except Exception as e:
-            logger.error(f"[ERROR] Failed to initialize Supabase client: {e}")
-            logger.warning("[WARNING] Bot will continue without Supabase sync")
+            logger.error(f"❌ Failed to initialize Supabase client: {e}")
+            logger.warning("⚠️ Bot will continue without Supabase sync")
             self._client = None  # Don't raise, just set to None
     
     @property
@@ -52,7 +52,7 @@ class SupabaseClient:
         return self._client is not None
     
     # ═══════════════════════════════════════════════════════════
-    # [USER] USER OPERATIONS
+    # 👤 USER OPERATIONS
     # ═══════════════════════════════════════════════════════════
     
     async def upsert_user(self, user_data: Dict[str, Any]) -> bool:
@@ -64,10 +64,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 self.client.table('users').upsert(user_data, on_conflict='tg_id').execute
             )
-            logger.info(f"[OK] User {user_data.get('tg_id')} synced to Supabase")
+            logger.info(f"✅ User {user_data.get('tg_id')} synced to Supabase")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Failed to upsert user: {e}")
+            logger.error(f"❌ Failed to upsert user: {e}")
             return False
     
     async def get_user(self, tg_id: int) -> Optional[Dict[str, Any]]:
@@ -82,7 +82,7 @@ class SupabaseClient:
                 return result.data[0]
             return None
         except Exception as e:
-            logger.error(f"[ERROR] Failed to get user {tg_id}: {e}")
+            logger.error(f"❌ Failed to get user {tg_id}: {e}")
             return None
     
     async def get_all_users(self) -> List[Dict[str, Any]]:
@@ -95,11 +95,11 @@ class SupabaseClient:
             )
             return result.data if result.data else []
         except Exception as e:
-            logger.error(f"[ERROR] Failed to get all users: {e}")
+            logger.error(f"❌ Failed to get all users: {e}")
             return []
     
     # ═══════════════════════════════════════════════════════════
-    # [PAYMENT] SUBSCRIPTION OPERATIONS
+    # 💳 SUBSCRIPTION OPERATIONS
     # ═══════════════════════════════════════════════════════════
     
     async def upsert_subscription(self, subscription_data: Dict[str, Any]) -> bool:
@@ -111,10 +111,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 self.client.table('subscriptions').upsert(subscription_data).execute
             )
-            logger.info(f"[OK] Subscription for user {subscription_data.get('user_id')} synced")
+            logger.info(f"✅ Subscription for user {subscription_data.get('user_id')} synced")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Failed to upsert subscription: {e}")
+            logger.error(f"❌ Failed to upsert subscription: {e}")
             return False
     
     async def get_user_subscription(self, user_id: int) -> Optional[Dict[str, Any]]:
@@ -134,7 +134,7 @@ class SupabaseClient:
                 return result.data[0]
             return None
         except Exception as e:
-            logger.error(f"[ERROR] Failed to get subscription for user {user_id}: {e}")
+            logger.error(f"❌ Failed to get subscription for user {user_id}: {e}")
             return None
     
     # ═══════════════════════════════════════════════════════════
@@ -149,10 +149,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 self.client.table('user_orders').upsert(order_data, on_conflict='tg_id').execute
             )
-            logger.info(f"[OK] Order for user {order_data.get('tg_id')} synced")
+            logger.info(f"✅ Order for user {order_data.get('tg_id')} synced")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Failed to upsert order: {e}")
+            logger.error(f"❌ Failed to upsert order: {e}")
             return False
     
     async def get_user_order(self, tg_id: int) -> Optional[Dict[str, Any]]:
@@ -171,11 +171,11 @@ class SupabaseClient:
                 return result.data[0]
             return None
         except Exception as e:
-            logger.error(f"[ERROR] Failed to get order for user {tg_id}: {e}")
+            logger.error(f"❌ Failed to get order for user {tg_id}: {e}")
             return None
     
     # ═══════════════════════════════════════════════════════════
-    # [SYNC] FUNNEL OPERATIONS
+    # 🔄 FUNNEL OPERATIONS
     # ═══════════════════════════════════════════════════════════
     
     async def save_funnel_progress(self, tg_id: int, stage: str, data: Dict[str, Any]) -> bool:
@@ -192,10 +192,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 self.client.table('funnel_progress').upsert(funnel_data, on_conflict='tg_id').execute
             )
-            logger.debug(f"[OK] Funnel progress saved for {tg_id}")
+            logger.debug(f"✅ Funnel progress saved for {tg_id}")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Failed to save funnel progress: {e}")
+            logger.error(f"❌ Failed to save funnel progress: {e}")
             return False
     
     # ═══════════════════════════════════════════════════════════
@@ -210,10 +210,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 self.client.table('influencers').upsert(influencer_data, on_conflict='tg_id').execute
             )
-            logger.debug(f"[OK] Influencer {influencer_data.get('tg_id')} synced")
+            logger.debug(f"✅ Influencer {influencer_data.get('tg_id')} synced")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Failed to upsert influencer: {e}")
+            logger.error(f"❌ Failed to upsert influencer: {e}")
             return False
     
     async def upsert_influencer_id(self, influencer_id_data: Dict[str, Any]) -> bool:
@@ -224,10 +224,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 self.client.table('influencer_ids').upsert(influencer_id_data, on_conflict='tg_id').execute
             )
-            logger.debug(f"[OK] Influencer ID {influencer_id_data.get('tg_id')} synced")
+            logger.debug(f"✅ Influencer ID {influencer_id_data.get('tg_id')} synced")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Failed to upsert influencer ID: {e}")
+            logger.error(f"❌ Failed to upsert influencer ID: {e}")
             return False
     
     async def load_funnel_progress(self, tg_id: int) -> Optional[Dict[str, Any]]:
@@ -245,11 +245,11 @@ class SupabaseClient:
                 return result.data[0].get('data')
             return None
         except Exception as e:
-            logger.error(f"[ERROR] Failed to load funnel progress: {e}")
+            logger.error(f"❌ Failed to load funnel progress: {e}")
             return None
     
     # ═══════════════════════════════════════════════════════════
-    # [MONEY] PAYMENT OPERATIONS
+    # 💰 PAYMENT OPERATIONS
     # ═══════════════════════════════════════════════════════════
     
     async def save_payment(self, payment_data: Dict[str, Any]) -> bool:
@@ -260,10 +260,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 self.client.table('payments').insert(payment_data).execute
             )
-            logger.info(f"[OK] Payment saved: {payment_data.get('transaction_id')}")
+            logger.info(f"✅ Payment saved: {payment_data.get('transaction_id')}")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Failed to save payment: {e}")
+            logger.error(f"❌ Failed to save payment: {e}")
             return False
     
     async def get_user_payments(self, user_id: int) -> List[Dict[str, Any]]:
@@ -280,7 +280,7 @@ class SupabaseClient:
             )
             return result.data if result.data else []
         except Exception as e:
-            logger.error(f"[ERROR] Failed to get payments for user {user_id}: {e}")
+            logger.error(f"❌ Failed to get payments for user {user_id}: {e}")
             return []
     
     # ═══════════════════════════════════════════════════════════
@@ -296,10 +296,10 @@ class SupabaseClient:
             result = await asyncio.to_thread(
                 lambda: self.client.table('users').select('count').limit(1).execute()
             )
-            logger.info("[OK] Supabase health check: OK")
+            logger.info("✅ Supabase health check: OK")
             return True
         except Exception as e:
-            logger.error(f"[ERROR] Supabase health check failed: {e}")
+            logger.error(f"❌ Supabase health check failed: {e}")
             return False
 
 

@@ -86,7 +86,7 @@ class TRC20PaymentTracker:
                 'code_id': str(user_id),
                 "amount_int":int(amount_usdt)
             }
-            logger.info(f"[OK] transaction! User #{user_id}: {payment['amount']:.3f} USDT code_id: {payment['code_id']}")
+            logger.info(f"✅ transaction! User #{user_id}: {payment['amount']:.3f} USDT code_id: {payment['code_id']}")
             return payment
         return None
 
@@ -139,7 +139,7 @@ class PaymentTrackerUSDT:
                     payments = await tracker.scan_payments()
                     for x in payments:
                         if price_int==x["amount_int"] and code_id==x["code_id"]:
-                            print(f"[OK]  Done: {x['amount']}")
+                            print(f"✅  Done: {x['amount']}")
                             bool_status = True
                             count=30
                             break
@@ -196,7 +196,7 @@ async def test_pay(price:float, code_id:str):
                 payments = await tracker.scan_payments()
                 for x in payments:
                     if price_int==x["amount_int"] and code_id==x["code_id"]:
-                        print(f"[OK] ПЛАТЕЖ! Done: {x['amount']}")
+                        print(f"✅ ПЛАТЕЖ! Done: {x['amount']}")
                         count=20
                         break
                 if count<15:

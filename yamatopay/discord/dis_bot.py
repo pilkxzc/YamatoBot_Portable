@@ -143,19 +143,19 @@ async def listen_redis():
                     await handle_delete_user(tg_id)
                     
             except Exception as e:
-                print(f"[ERROR] Error processing Redis message: {e}")
+                print(f"❌ Error processing Redis message: {e}")
 
 
 async def handle_new_invite(tg_id: int, max_age: int):
     """Handle new invite creation request"""
     guild = bot.get_guild(GUILD_ID)
     if not guild:
-        print(f"[ERROR] Guild {GUILD_ID} not found")
+        print(f"❌ Guild {GUILD_ID} not found")
         return
     
     text_channel = guild.text_channels[0] if guild.text_channels else None
     if not text_channel:
-        print("[ERROR] No text channels found")
+        print("❌ No text channels found")
         return
     
     try:
@@ -165,26 +165,26 @@ async def handle_new_invite(tg_id: int, max_age: int):
         # Save to database
         async with async_session_maker() as session:
             user = await create_user(session, tg_id, invite.code, invite.url)
-            print(f"[OK] Created invite for tg_id={tg_id}: {invite.url}")
+            print(f"✅ Created invite for tg_id={tg_id}: {invite.url}")
         
         # Send back to Redis
         await send_redis_message(tg_id, invite.url)
         
     except Exception as e:
-        print(f"[ERROR] Error creating invite: {e}")
+        print(f"❌ Error creating invite: {e}")
 
 
 async def handle_delete_user(tg_id: int):
     """Handle user deletion request"""
     guild = bot.get_guild(GUILD_ID)
     if not guild:
-        print(f"[ERROR] Guild {GUILD_ID} not found")
+        print(f"❌ Guild {GUILD_ID} not found")
         return
     
     async with async_session_maker() as session:
         user = await get_user_by_tg_id(session, tg_id)
         if not user:
-            print(f"[WARNING] User with tg_id={tg_id} not found in database")
+            print(f"⚠️ User with tg_id={tg_id} not found in database")
             return
         
         # Find and kick member from Discord
@@ -195,23 +195,23 @@ async def handle_delete_user(tg_id: int):
         if member:
             try:
                 await member.kick(reason=f"Deleted via Redis command (tg_id={tg_id})")
-                print(f"[OK] Kicked user {member.name} (tg_id={tg_id})")
+                print(f"✅ Kicked user {member.name} (tg_id={tg_id})")
             except Exception as e:
-                print(f"[ERROR] Error kicking member: {e}")
+                print(f"❌ Error kicking member: {e}")
         print(f"kick link code = {user.code}")
         invite = await bot.fetch_invite(user.code)
         await invite.delete() 
         # Delete from database
         await delete_user(session, user)
-        print(f"[OK] Deleted user from database (tg_id={tg_id})")
+        print(f"✅ Deleted user from database (tg_id={tg_id})")
 
 
 # ============= Discord Events =============
 @bot.event
 async def on_ready():
     """Bot is ready"""
-    print(f"[OK] Logged in as {bot.user}")
-    print(f"[STATS] Guilds: {len(bot.guilds)}")
+    print(f"✅ Logged in as {bot.user}")
+    print(f"📈 Guilds: {len(bot.guilds)}")
     
     # Initialize database
     await init_db()
@@ -226,7 +226,7 @@ async def on_member_join(member: discord.Member):
     if member.guild.id != GUILD_ID:
         return
     
-    print(f"[USER] New member joined: {member.name}")
+    print(f"👤 New member joined: {member.name}")
     
     # Get all invites
     invites = await member.guild.invites()
@@ -244,23 +244,23 @@ async def on_member_join(member: discord.Member):
                 # Check if this is first use
                 if user.uses == 0:
                     await update_user_name(session, user, member.name)
-                    print(f"[OK] Bound name '{member.name}' to invite {invite.code}")
+                    print(f"✅ Bound name '{member.name}' to invite {invite.code}")
                     await update_user_uses(session, user, invite.uses)
                     return
                 
                 await update_user_uses(session, user, invite.uses)
                 # Check if name matches
                 if user.name == member.name:
-                    print(f"[OK] Name matches for {member.name}")
+                    print(f"✅ Name matches for {member.name}")
                     return
                 else:
                     # Name mismatch - kick user
-                    print(f"[WARNING] Name mismatch! Expected '{user.name}', got '{member.name}'")
+                    print(f"⚠️ Name mismatch! Expected '{user.name}', got '{member.name}'")
                     try:
                         await member.kick(reason=f"Name mismatch. Expected: {user.name}")
                         print(f"🚫 Kicked {member.name} due to name mismatch")
                     except Exception as e:
-                        print(f"[ERROR] Error kicking member: {e}")
+                        print(f"❌ Error kicking member: {e}")
                     return
 
 
@@ -274,7 +274,7 @@ async def main():
         f"redis://{REDIS_HOST}:{REDIS_PORT}",
         decode_responses=True
     )
-    print("[OK] Connected to Redis")
+    print("✅ Connected to Redis")
     
     try:
         # Start bot

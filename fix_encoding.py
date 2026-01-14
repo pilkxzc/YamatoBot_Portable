@@ -9,21 +9,21 @@ import re
 
 # Мапінг емодзі -> ASCII текст
 EMOJI_MAP = {
-    '[OK]': '[OK]',
-    '[ERROR]': '[ERROR]',
-    '[WARNING]': '[WARNING]',
-    '[SYNC]': '[SYNC]',
-    '[START]': '[START]',
-    '[STATS]': '[STATS]',
-    '[PAYMENT]': '[PAYMENT]',
-    '[USER]': '[USER]',
-    '[TARGET]': '[TARGET]',
-    '[MONEY]': '[MONEY]',
-    '[SCHEDULE]': '[SCHEDULE]',
+    '✅': '✅',
+    '❌': '❌',
+    '⚠️': '⚠️',
+    '🔄': '🔄',
+    '🚀': '🚀',
+    '📈': '📈',
+    '💳': '💳',
+    '👤': '👤',
+    '🎯': '🎯',
+    '💰': '💰',
+    '⏰': '⏰',
     '[SECURITY]': '[SECURITY]',
-    '[DATABASE]': '[DATABASE]',
+    '💾': '💾',
     '[CLEANUP]': '[CLEANUP]',
-    '[INFO]': '[INFO]',
+    'ℹ️': 'ℹ️',
 }
 
 def replace_emoji_in_file(filepath):
@@ -42,11 +42,11 @@ def replace_emoji_in_file(filepath):
         if content != original_content:
             with open(filepath, 'w', encoding='utf-8') as f:
                 f.write(content)
-            print(f"[OK] Fixed: {filepath}")
+            print(f"✅ Fixed: {filepath}")
             return True
         return False
     except Exception as e:
-        print(f"[ERROR] {filepath}: {e}")
+        print(f"❌ {filepath}: {e}")
         return False
 
 def main():
@@ -63,7 +63,7 @@ def main():
                 if replace_emoji_in_file(filepath):
                     fixed_count += 1
     
-    print(f"\n[OK] Fixed {fixed_count} files")
+    print(f"\n✅ Fixed {fixed_count} files")
 
 if __name__ == '__main__':
     main()

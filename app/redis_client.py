@@ -54,7 +54,7 @@ async def create_redis_client():
         try:
             # quick health check
             await client.ping()
-            logger.info(f"[OK] Connected to Redis at {url}")
+            logger.info(f"✅ Connected to Redis at {url}")
             return client
         except Exception as e:
             logger.warning(f"Cannot ping Redis at {url}: {e}")
@@ -81,20 +81,20 @@ async def create_redis_client():
                         decode_responses=True,
                         connected=True
                     )
-                    logger.warning("[WARNING]  Using in-memory fakeredis for local development")
+                    logger.warning("⚠️  Using in-memory fakeredis for local development")
                     
                     # Test the instance
                     _shared_state['instance'].ping()
-                    logger.info("[OK] FakeRedis instance created and tested successfully")
+                    logger.info("✅ FakeRedis instance created and tested successfully")
                 except Exception as e:
-                    logger.error(f"[ERROR] Error initializing FakeRedis: {e}")
+                    logger.error(f"❌ Error initializing FakeRedis: {e}")
                     raise
             else:
-                logger.info("[OK] Using existing fakeredis instance")
+                logger.info("✅ Using existing fakeredis instance")
             
             sync_client = _shared_state['instance']
             _shared_state['subscribers'].add(sync_client)
-            logger.info(f"[STATS] Active subscribers: {len(_shared_state['subscribers'])}")
+            logger.info(f"📈 Active subscribers: {len(_shared_state['subscribers'])}")
 
         # Wrap sync fakeredis client to provide async-compatible API used in the project
         class AsyncPubSub:
@@ -106,13 +106,13 @@ async def create_redis_client():
             async def subscribe(self, *channels):
                 loop = asyncio.get_running_loop()
                 try:
-                    logger.info(f"[SYNC] Subscribing to channels: {channels}")
+                    logger.info(f"🔄 Subscribing to channels: {channels}")
                     result = await loop.run_in_executor(None, lambda: self._ps.subscribe(*channels))
                     self._subscribed_channels.update(channels)
-                    logger.info(f"[OK] Successfully subscribed to {channels}")
+                    logger.info(f"✅ Successfully subscribed to {channels}")
                     return result
                 except Exception as e:
-                    logger.error(f"[ERROR] Error subscribing to {channels}: {e}")
+                    logger.error(f"❌ Error subscribing to {channels}: {e}")
                     raise
 
             async def unsubscribe(self, *channels):
@@ -120,9 +120,9 @@ async def create_redis_client():
                 try:
                     await loop.run_in_executor(None, lambda: self._ps.unsubscribe(*channels))
                     self._subscribed_channels.difference_update(channels)
-                    logger.info(f"[OK] Unsubscribed from {channels}")
+                    logger.info(f"✅ Unsubscribed from {channels}")
                 except Exception as e:
-                    logger.error(f"[ERROR] Error unsubscribing from {channels}: {e}")
+                    logger.error(f"❌ Error unsubscribing from {channels}: {e}")
                     raise
 
             async def close(self):
@@ -130,9 +130,9 @@ async def create_redis_client():
                 try:
                     await loop.run_in_executor(None, lambda: self._ps.close())
                     self._subscribed_channels.clear()
-                    logger.info("[OK] PubSub connection closed")
+                    logger.info("✅ PubSub connection closed")
                 except Exception as e:
-                    logger.error(f"[ERROR] Error closing PubSub: {e}")
+                    logger.error(f"❌ Error closing PubSub: {e}")
                     raise
 
             async def listen(self):
@@ -156,7 +156,7 @@ async def create_redis_client():
                         
                         yield msg
                     except Exception as e:
-                        logger.error(f"[ERROR] Error in PubSub listen: {e}")
+                        logger.error(f"❌ Error in PubSub listen: {e}")
                         await asyncio.sleep(1)  # Avoid tight loop on error
 
         class AsyncFakeRedis:
@@ -180,13 +180,13 @@ async def create_redis_client():
                         
                         result = await loop.run_in_executor(None, lambda: self._client.publish(channel, message))
                         
-                    logger.info(f"[OK] Published to channel '{channel}', receivers: {result}")
+                    logger.info(f"✅ Published to channel '{channel}', receivers: {result}")
                     if result == 0:
-                        logger.warning(f"[WARNING]  No subscribers received message on channel '{channel}'")
+                        logger.warning(f"⚠️  No subscribers received message on channel '{channel}'")
                         logger.warning(f"   This might be because subscribers haven't completed subscription yet")
                     return result
                 except Exception as e:
-                    logger.error(f"[ERROR] Error publishing to '{channel}': {e}")
+                    logger.error(f"❌ Error publishing to '{channel}': {e}")
                     logger.error(f"   Exception details: {str(e)}")
                     raise
 

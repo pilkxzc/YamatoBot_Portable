@@ -46,36 +46,25 @@ def should_process_file(filepath: Path) -> bool:
     # Пропускаємо цей скрипт, міграції, тести
     skip_files = [
         'replace_tags_with_emoji.py',
-        'migrate_',
-        'check_',
-        'test_',
-        'translate_admin.py',
-        'fix_encoding.py'
+        '__pycache__',
+        '.git',
+        'venv',
+        'env'
     ]
     
-    if any(skip in filepath.name for skip in skip_files):
+    if any(skip in str(filepath) for skip in skip_files):
         return False
     
-    # Обробляємо тільки файли з handlers, requests, admin_panel, listener
-    process_patterns = [
-        'handler',
-        'requests.py',
-        'admin_panel.py',
-        'listener.py',
-        'keyboards.py'
-    ]
-    
-    return any(pattern in filepath.name for pattern in process_patterns)
+    # Обробляємо ВСІ Python файли в проекті
+    return True
 
 def replace_tags_in_line(line: str) -> tuple[str, bool]:
     """Замінює теги на смайлики в рядку. Повертає (новий_рядок, чи_було_змін)"""
     original = line
     
-    # Замінюємо тільки якщо це схоже на Telegram повідомлення
-    if is_telegram_message_line(line):
-        for tag, emoji in EMOJI_MAP.items():
-            # Замінюємо тег на смайлик з пробілом
-            line = line.replace(tag, f"{emoji}")
+    # Замінюємо ВСІ теги, незалежно від контексту
+    for tag, emoji in EMOJI_MAP.items():
+        line = line.replace(tag, emoji)
     
     return line, line != original
 

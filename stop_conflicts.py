@@ -61,10 +61,10 @@ async def main():
     try:
         await stop_all_bot_instances()
     except Exception as e:
-        print(f"[ERROR] {e}")
+        print(f"❌ {e}")
     
     print("=" * 40)
-    print("[OK] Resolver finished")
+    print("✅ Resolver finished")
 
 if __name__ == "__main__":
     asyncio.run(main())

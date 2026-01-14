@@ -36,10 +36,10 @@ def signal_handler(signum, frame):
 async def run_telegram_bot():
     """Run the Telegram bot"""
     try:
-        logger.info("[START] Starting Telegram bot...")
+        logger.info("🚀 Starting Telegram bot...")
         await bot.main()
     except Exception as e:
-        logger.error(f"[ERROR] Error in Telegram bot: {e}", exc_info=True)
+        logger.error(f"❌ Error in Telegram bot: {e}", exc_info=True)
         raise
 
 async def run_discord_bot_with_restart():
@@ -50,7 +50,7 @@ async def run_discord_bot_with_restart():
     
     while retry_count < max_retries and not shutdown_event.is_set():
         try:
-            logger.info(f"[START] Starting Discord bot (attempt {retry_count + 1}/{max_retries})...")
+            logger.info(f"🚀 Starting Discord bot (attempt {retry_count + 1}/{max_retries})...")
             await discord_main()
             
             # If we reach here, it means the bot exited normally
@@ -61,7 +61,7 @@ async def run_discord_bot_with_restart():
             retry_count += 1
             wait_time = base_delay * (2 ** (retry_count - 1))  # Exponential backoff
             
-            logger.error(f"[ERROR] Discord bot failed (attempt {retry_count}/{max_retries}): {e}")
+            logger.error(f"❌ Discord bot failed (attempt {retry_count}/{max_retries}): {e}")
             
             if retry_count < max_retries and not shutdown_event.is_set():
                 logger.info(f"⏳ Retrying Discord bot in {wait_time} seconds...")
@@ -81,7 +81,7 @@ async def run_yamatopay_bot():
     
     while not shutdown_event.is_set() and retry_count < max_retries:
         try:
-            logger.info(f"[START] Starting YamatoPay bot (attempt {retry_count + 1}/{max_retries})...")
+            logger.info(f"🚀 Starting YamatoPay bot (attempt {retry_count + 1}/{max_retries})...")
             await yamatopay_main()
             
             # If we reach here, it means the bot exited normally
@@ -92,7 +92,7 @@ async def run_yamatopay_bot():
             retry_count += 1
             wait_time = base_delay * (2 ** (retry_count - 1))  # Exponential backoff
             
-            logger.error(f"[ERROR] YamatoPay bot failed (attempt {retry_count}/{max_retries}): {e}")
+            logger.error(f"❌ YamatoPay bot failed (attempt {retry_count}/{max_retries}): {e}")
             
             if retry_count < max_retries and not shutdown_event.is_set():
                 logger.info(f"⏳ Retrying YamatoPay bot in {wait_time} seconds...")
@@ -107,10 +107,10 @@ async def run_yamatopay_bot():
 async def run_discord_bot():
     """Run the Discord bot (legacy function for compatibility)"""
     try:
-        logger.info("[START] Starting Discord bot...")
+        logger.info("🚀 Starting Discord bot...")
         await discord_main()
     except Exception as e:
-        logger.error(f"[ERROR] Error in Discord bot: {e}", exc_info=True)
+        logger.error(f"❌ Error in Discord bot: {e}", exc_info=True)
         raise
 
 async def main():
@@ -131,7 +131,7 @@ async def main():
     yamatopay_task = None
     
     try:
-        logger.info("[START] Starting Yamato Bot Ecosystem...")
+        logger.info("🚀 Starting Yamato Bot Ecosystem...")
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         logger.info("🤖 Main Telegram Bot")
         logger.info("📡 Discord Invite Bot")
@@ -173,9 +173,9 @@ async def main():
         await asyncio.gather(*pending, return_exceptions=True)
         
     except KeyboardInterrupt:
-        logger.info("\n[WARNING] Received shutdown signal. Stopping bots...")
+        logger.info("\n⚠️ Received shutdown signal. Stopping bots...")
     except Exception as e:
-        logger.error(f"[ERROR] Fatal error: {e}", exc_info=True)
+        logger.error(f"❌ Fatal error: {e}", exc_info=True)
         raise
     finally:
         # Cleanup
@@ -195,7 +195,7 @@ async def main():
             try:
                 await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), timeout=15)
             except asyncio.TimeoutError:
-                logger.warning("[WARNING] Some tasks did not complete within timeout")
+                logger.warning("⚠️ Some tasks did not complete within timeout")
                 
         logger.info("[✅] Shutdown complete")
 

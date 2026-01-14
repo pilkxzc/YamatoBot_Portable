@@ -6,6 +6,7 @@ import json
 import os
 import logging
 from dotenv import load_dotenv
+from app.redis_client import create_redis_client
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 load_dotenv()
@@ -14,7 +15,6 @@ app = FastAPI()
 WEBHOOK_SECRET = os.getenv("LAVA_WE_SECRET")  # Ваш ключ для подписи вебхуков
 
 
-REDIS_URL = "redis://localhost:6379"
 REDIS_PAYMENT_CHANNEL = "payment_notifications"
 
 
@@ -41,9 +41,13 @@ async def webhook(request: Request):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON")
     
     print(f"Parsed data: {data}")
-    tg_id = data["buyer"]["email"].split("@")[0]
-    price = data["amount"]
-    status = data["status"]
+    tg_id_raw = data["buyer"].get("email", "").split("@")[0]
+    try:
+        tg_id = int(tg_id_raw)
+    except Exception:
+        tg_id = tg_id_raw  # fallback to string
+    price = data.get("amount")
+    status = data.get("status")
     print(f"tg_id = {tg_id}, price = {price}, status = {status}")
     # Обрабатываем уведомление
     await process_webhook_notification(tg_id, price, status)
@@ -51,17 +55,23 @@ async def webhook(request: Request):
     return {"status": "ok"}
 
 async def process_webhook_notification(tg_id, price, status):
-    redis_client = await redis.from_url(REDIS_URL, decode_responses=True)
-    notification = {
-        "type": "payment_update",
-        "tg_id": tg_id,
-        "payment_id": 234,
-        "status": status,
-        "amount": price
-    }
-    await redis_client.publish(
-        REDIS_PAYMENT_CHANNEL,
-        json.dumps(notification)
+    redis_client = await create_redis_client()
+    try:
+        notification = {
+            "type": "payment_update",
+            "tg_id": tg_id,
+            "payment_id": 234,
+            "status": status,
+            "amount": price
+        }
+        await redis_client.publish(
+            REDIS_PAYMENT_CHANNEL,
+            json.dumps(notification)
         )
-    logger.info("Notification sent to Redis for user ")
+        logger.info("Notification sent to Redis for user ")
+    finally:
+        try:
+            await redis_client.close()
+        except Exception:
+            pass
 

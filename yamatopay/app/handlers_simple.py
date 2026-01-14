@@ -33,7 +33,7 @@ class ChatStates(StatesGroup):
     admin_setpromo = State()
 
 # ════════════════════════════════════════════════════════════════
-# [TARGET] COMMAND HANDLERS
+# 🎯 COMMAND HANDLERS
 # ════════════════════════════════════════════════════════════════
 
 @router.message(CommandStart())
@@ -46,14 +46,14 @@ async def cmd_start(message: Message, state: FSMContext):
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"👋 **Вітаємо, {message.from_user.first_name}!**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "[TARGET] **Yamato Payment Bot**\n\n"
+            "🎯 **Yamato Payment Bot**\n\n"
             "🔹 Оберіть дію з меню нижче:\n"
             "   [💳] **Оплата** - придбати підписку\n"
             "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
             "✨ **Після оплати ви отримаєте:**\n"
-            "   [OK] Доступ до закритої Telegram групи\n"
-            "   [OK] Доступ до Discord сервера\n"
-            "   [OK] Підтримка 24/7\n\n"
+            "   ✅ Доступ до закритої Telegram групи\n"
+            "   ✅ Доступ до Discord сервера\n"
+            "   ✅ Підтримка 24/7\n\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
         
@@ -88,19 +88,19 @@ async def main_pay(message: Message, state: FSMContext):
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             "📋 **Доступні тарифи:**\n\n"
             "🔥 **Преміум (1 місяць)** - 99₴\n"
-            "   [OK] Доступ до закритої групи\n"
-            "   [OK] Discord сервер\n"
-            "   [OK] Підтримка 24/7\n\n"
+            "   ✅ Доступ до закритої групи\n"
+            "   ✅ Discord сервер\n"
+            "   ✅ Підтримка 24/7\n\n"
             "💎 **VIP (3 місяці)** - 249₴\n"
-            "   [OK] Все з Преміум\n"
-            "   [OK] Бонуси та привілеї\n"
-            "   [OK] Приоритетна підтримка\n\n"
-            "[START] **Elite (6 місяців)** - 449₴\n"
-            "   [OK] Все з VIP\n"
-            "   [OK] Ексклюзивний контент\n"
-            "   [OK] Персональний менеджер\n\n"
+            "   ✅ Все з Преміум\n"
+            "   ✅ Бонуси та привілеї\n"
+            "   ✅ Приоритетна підтримка\n\n"
+            "🚀 **Elite (6 місяців)** - 449₴\n"
+            "   ✅ Все з VIP\n"
+            "   ✅ Ексклюзивний контент\n"
+            "   ✅ Персональний менеджер\n\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            "📞 **Підтримка:** @YamatoSupport"
+            "📞 **Підтримка:** @OlezhaCrypto"
         )
         
         # Try to create payment keyboard from payment.json
@@ -139,7 +139,7 @@ async def personal_cabinet(message: Message, state: FSMContext):
                 f"👤 **Користувач:** {message.from_user.first_name}\n"
                 f"🆔 **ID:** {message.from_user.id}\n"
                 f"✅ **Статус:** Активна підписка\n\n"
-                "[TARGET] **Ваші можливості:**\n"
+                "🎯 **Ваші можливості:**\n"
                 "   [✅] Доступ до групи\n"
                 "   [✅] Discord сервер\n"
                 "   [✅] Підтримка 24/7\n\n"
@@ -162,9 +162,9 @@ async def personal_cabinet(message: Message, state: FSMContext):
                 f"👤 **Користувач:** {message.from_user.first_name}\n"
                 f"🆔 **ID:** {message.from_user.id}\n"
                 f"❌ **Статус:** Немає активної підписки\n\n"
-                "[INFO] **Оформити підписку:**\n"
+                "ℹ️ **Оформити підписку:**\n"
                 "   [💳] Натисніть кнопку \"Оплата\"\n\n"
-                "[TARGET] **Переваги підписки:**\n"
+                "🎯 **Переваги підписки:**\n"
                 "   [✅] Доступ до закритої групи\n"
                 "   [✅] Discord сервер\n"
                 "   [✅] Підтримка 24/7\n"
@@ -260,7 +260,7 @@ async def handle_payment_method(callback: CallbackQuery, state: FSMContext):
                 f"{selected_plan.get('url', 'Посилання недоступне')}\n\n"
                 f"⚠️ **Після оплати:**\n"
                 f"1. Зробіть скріншот чеку\n"
-                f"2. Надішліть його в підтримку @YamatoSupport\n"
+                f"2. Надішліть його в підтримку @OlezhaCrypto\n"
                 f"3. Доступ буде активовано протягом 24 годин\n\n"
                 f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             )
@@ -279,7 +279,7 @@ async def handle_payment_method(callback: CallbackQuery, state: FSMContext):
                 f"• Відправляйте точну суму\n"
                 f"• Використовуйте мережу TRC20\n"
                 f"• Зберігайте хеш транзакції\n\n"
-                f"📞 **Підтримка:** @YamatoSupport\n"
+                f"📞 **Підтримка:** @OlezhaCrypto\n"
                 f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             )
             keyboard = kb.keyboard_gopayUSDT

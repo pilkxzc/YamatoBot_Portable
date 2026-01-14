@@ -29,10 +29,10 @@ async def main():
     print(f"Published to {result} subscribers")
     
     if result == 0:
-        print("[ERROR] No active subscribers found.")
-        print("[INFO] Make sure both bots are running and subscribed to 'payment_notifications'")
+        print("❌ No active subscribers found.")
+        print("ℹ️ Make sure both bots are running and subscribed to 'payment_notifications'")
     else:
-        print("[OK] Message sent successfully!")
+        print("✅ Message sent successfully!")
     
     try:
         await client.close()

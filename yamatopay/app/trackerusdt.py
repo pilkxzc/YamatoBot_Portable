@@ -8,12 +8,11 @@ from typing import Dict, List, Optional
 import logging
 import os
 from dotenv import load_dotenv
-import redis.asyncio as redis
+from app.redis_client import create_redis_client
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 load_dotenv()
-REDIS_URL = "redis://localhost:6379"
 REDIS_PAYMENT_CHANNEL = "payment_notifications"
 
 
@@ -86,7 +85,7 @@ class TRC20PaymentTracker:
                 'code_id': str(user_id),
                 "amount_int":int(amount_usdt)
             }
-            logger.info(f"[OK] transaction! User #{user_id}: {payment['amount']:.3f} USDT code_id: {payment['code_id']}")
+            logger.info(f"✅ transaction! User #{user_id}: {payment['amount']:.3f} USDT code_id: {payment['code_id']}")
             return payment
         return None
 
@@ -107,7 +106,8 @@ class TRC20PaymentTracker:
 
 class PaymentTrackerUSDT:
     def __init__(self, wallet):
-        self.wallet = wallet
+        # Prefer explicit wallet; fallback to WALLET from environment
+        self.wallet = wallet or MY_WALLET
         self.loop: Optional[asyncio.AbstractEventLoop] = None
         self.thread: Optional[Thread] = None
         
@@ -133,13 +133,17 @@ class PaymentTrackerUSDT:
         price_int = int(usdt)
         bool_status = False
         try:
-            async with TRC20PaymentTracker(MY_WALLET) as tracker:
+            wallet_to_use = self.wallet or MY_WALLET
+            if not wallet_to_use:
+                raise RuntimeError("USDT wallet address is not configured (WALLET env or parameter)")
+
+            async with TRC20PaymentTracker(wallet_to_use) as tracker:
                 count = 0
                 while count<20:
                     payments = await tracker.scan_payments()
                     for x in payments:
                         if price_int==x["amount_int"] and code_id==x["code_id"]:
-                            print(f"[OK]  Done: {x['amount']}")
+                            print(f"✅  Done: {x['amount']}")
                             bool_status = True
                             count=30
                             break
@@ -152,11 +156,11 @@ class PaymentTrackerUSDT:
             else:
                 status="none"
             await process_notification(
-                    tg_id=tg_id,
-                    price=usdt,
-                    status=status,
-                    code_id=code_id
-                    )
+                tg_id=tg_id,
+                price=usdt,
+                status=status,
+                code_id=code_id
+            )
         except Exception as e:
             print(f"error usdt Tron ananytic: {e}")
 
@@ -172,20 +176,26 @@ class PaymentTrackerUSDT:
                 self.thread.join(timeout=5)
 
 async def process_notification(tg_id, price, status, code_id):
-    redis_client = await redis.from_url(REDIS_URL, decode_responses=True)
-    notification = {
-        "type": "payment_update",
-        "tg_id": tg_id,
-        "payment_id": code_id,
-        "status": status,
-        "amount": price,
-        "crypto": "yes"
-    }
-    await redis_client.publish(
-        REDIS_PAYMENT_CHANNEL,
-        json.dumps(notification)
+    redis_client = await create_redis_client()
+    try:
+        notification = {
+            "type": "payment_update",
+            "tg_id": tg_id,
+            "payment_id": code_id,
+            "status": status,
+            "amount": price,
+            "crypto": "yes"
+        }
+        await redis_client.publish(
+            REDIS_PAYMENT_CHANNEL,
+            json.dumps(notification)
         )
-    logger.info("Notification sent to Redis for user, /Crypto/ ")
+        logger.info("Notification sent to Redis for user, /Crypto/ ")
+    finally:
+        try:
+            await redis_client.close()
+        except Exception:
+            pass
 
 async def test_pay(price:float, code_id:str):
     price_int = int(price)
@@ -196,7 +206,7 @@ async def test_pay(price:float, code_id:str):
                 payments = await tracker.scan_payments()
                 for x in payments:
                     if price_int==x["amount_int"] and code_id==x["code_id"]:
-                        print(f"[OK] ПЛАТЕЖ! Done: {x['amount']}")
+                        print(f"✅ ПЛАТЕЖ! Done: {x['amount']}")
                         count=20
                         break
                 if count<15:

@@ -58,7 +58,7 @@ class UserExpirationScheduler:
         try:
             list_id = await rq.get_id_run_out()
             print(list_id)
-            logger.info(f"[TARGET] delete ids from db and groups: {list_id}")
+            logger.info(f"🎯 delete ids from db and groups: {list_id}")
             for user_id in list_id:
                 await self.bot.ban_chat_member(
                         chat_id = self.group_id,
@@ -71,12 +71,12 @@ class UserExpirationScheduler:
                 await self.send_discord_kick(user_id)
                 await rq.delete_user_by_id(user_id)
                 logger.info(f"user_if = {user_id} kick from group")
-                text = "[SCHEDULE] Увага, термін дії вашої підписки закінчився."
+                text = "⏰ Увага, термін дії вашої підписки закінчився."
                 await self.bot.send_message(chat_id=int(user_id), text=text)
             ####send admin
-                text1 = "👋 зікінчився термін тарифу. [TARGET] kick:\n"
+                text1 = "👋 зікінчився термін тарифу. 🎯 kick:\n"
                 data = await rq.get_email_name_to_id(user_id)
-                text1 += f"[USER]   {data[0]} \t:\t{data[1]}\n"
+                text1 += f"👤   {data[0]} \t:\t{data[1]}\n"
                 await send_admin_receiver(text1, self.bot, self.admin_receiver)
 
         except Exception as e:
@@ -137,9 +137,9 @@ class UserNotification:
                         days_left = time_left.days
                         hours_left = time_left.seconds // 3600
                         
-                        # [WARNING] ВАЖЛИВО: Пропускаємо якщо підписка вже закінчилась
+                        # ⚠️ ВАЖЛИВО: Пропускаємо якщо підписка вже закінчилась
                         if days_left < 0:
-                            logger.warning(f"[ERROR] Skipping user {id} - subscription already expired ({days_left} days)")
+                            logger.warning(f"❌ Skipping user {id} - subscription already expired ({days_left} days)")
                             continue
                         
                         # Форматуємо дату вручну (без strftime для уникнення помилок кодування)
@@ -147,20 +147,20 @@ class UserNotification:
                         
                         text = (
                             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                            "[WARNING] **ПІДПИСКА ЗАКІНЧУЄТЬСЯ**\n"
+                            "⚠️ **ПІДПИСКА ЗАКІНЧУЄТЬСЯ**\n"
                             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                             "👋 Увага! Термін вашої підписки майже закінчився.\n\n"
                         )
                         
                         if days_left == 0:
                             text += f"⏰ **Закінчується СЬОГОДНІ о {expires.hour:02d}:{expires.minute:02d}**\n"
-                            text += f"[SCHEDULE] **Залишилось:** {hours_left} годин\n\n"
+                            text += f"⏰ **Залишилось:** {hours_left} годин\n\n"
                         else:
                             text += f"⏰ **Закінчується:** {date_str}\n"
-                            text += f"[SCHEDULE] **Залишилось:** {days_left} днів {hours_left} годин\n\n"
+                            text += f"⏰ **Залишилось:** {days_left} днів {hours_left} годин\n\n"
                         
                         text += (
-                            "[INFO] **Щоб продовжити доступ:**\n"
+                            "ℹ️ **Щоб продовжити доступ:**\n"
                             "   • Натисніть '[💳] Оплата'\n"
                             "   • Оберіть тариф\n"
                             "   • Оплатіть зручним способом\n\n"
@@ -168,16 +168,16 @@ class UserNotification:
                         )
                         
                         await self.bot.send_message(chat_id=id, text=text, parse_mode="Markdown")
-                        logger.info(f"[OK] Notification sent to user {id}: {days_left} days left")
+                        logger.info(f"✅ Notification sent to user {id}: {days_left} days left")
                         
                         # Відправляємо адміну якщо менше 1.5 днів
                         if days_left < 1.5:
                             text1 = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                            text1 += "[WARNING] **ПІДПИСКА ЗАКІНЧУЄТЬСЯ**\n"
+                            text1 += "⚠️ **ПІДПИСКА ЗАКІНЧУЄТЬСЯ**\n"
                             text1 += "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                             text1 += f"👋 Залишилось менше {days_left} дня\n\n"
                             data = await rq.get_email_name_to_id(id)
-                            text1 += f"[USER] **Користувач:** {data[0]}\n"
+                            text1 += f"👤 **Користувач:** {data[0]}\n"
                             text1 += f"📧 **Email:** {data[1]}\n"
                             text1 += f"🆔 **ID:** {id}\n"
                             await send_admin_receiver(text1, self.bot, self.admin_receiver)
@@ -185,7 +185,7 @@ class UserNotification:
         except Exception as e:
             logger.error(f"check_notification_users - {e}", exc_info=True)
         
-        logger.info(f"[OK] Notification check done, processed = {count} users")
+        logger.info(f"✅ Notification check done, processed = {count} users")
     
 
 async def send_admin_receiver(text1:str, bot, ids):

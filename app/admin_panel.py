@@ -10,11 +10,13 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 import logging
 from datetime import datetime, timedelta
-from typing import Optional, List, Dict
+from typing import Optional, List, Dict, Any
 import database.requests as rq
 from app.util import load_settings
 from app.yamato_funnel import funnel_data, send_onboarding
 from database.funnel_storage import FunnelStorage
+from database.models import async_session
+from sqlalchemy import select
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +118,9 @@ async def admin_dashboard(message: Message, state: FSMContext):
             InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
         ],
         [
+            InlineKeyboardButton(text="📊 Воронка аналітика", callback_data="admin_funnel_analytics")
+        ],
+        [
             InlineKeyboardButton(text="⏰ Нагадування підписки", callback_data="admin_subscription_reminder")
         ],
         [
@@ -182,6 +187,9 @@ async def admin_main_callback(callback: CallbackQuery, state: FSMContext):
         [
             InlineKeyboardButton(text="🔍 Пошук", callback_data="admin_search_user"),
             InlineKeyboardButton(text="📢 Розсилка", callback_data="admin_broadcast")
+        ],
+        [
+            InlineKeyboardButton(text="📊 Воронка аналітика", callback_data="admin_funnel_analytics")
         ],
         [
             InlineKeyboardButton(text="⏰ Нагадування підписки", callback_data="admin_subscription_reminder")
@@ -527,11 +535,17 @@ async def admin_user_details(callback: CallbackQuery):
             InlineKeyboardButton(text="✏️ Редагувати", callback_data=f"admin_edit_sub:{tg_id}:{ref_page}")
         ],
         [
+            InlineKeyboardButton(text="📋 Результати анкети", callback_data=f"admin_view_survey:{tg_id}:{ref_page}")
+        ],
+        [
             InlineKeyboardButton(text="📮 Надіслати блок", callback_data=f"admin_quick_block:{tg_id}:{ref_page}"),
             InlineKeyboardButton(text="🔄 Скинути воронку", callback_data=f"admin_quick_reset:{tg_id}:{ref_page}")
         ],
         [
             InlineKeyboardButton(text="💬 Надіслати повідомлення", callback_data=f"admin_send_msg:{tg_id}:{ref_page}")
+        ],
+        [
+            InlineKeyboardButton(text="🗑️ ВИДАЛИТИ КОРИСТУВАЧА", callback_data=f"admin_delete_user_confirm:{tg_id}:{ref_page}")
         ],
         [
             InlineKeyboardButton(text="⬅️ До списку", callback_data=f"admin_users_list:{ref_page}")
@@ -984,6 +998,17 @@ async def send_block_quick(callback: CallbackQuery, state: FSMContext):
             InlineKeyboardButton(text="9️⃣ Онбординг", callback_data="admin_block_send:9")
         ],
         [
+            InlineKeyboardButton(text="🔄 REENG 1", callback_data="admin_block_send:10"),
+            InlineKeyboardButton(text="🔄 REENG 2A", callback_data="admin_block_send:11")
+        ],
+        [
+            InlineKeyboardButton(text="🔄 REENG 2B", callback_data="admin_block_send:14"),
+            InlineKeyboardButton(text="🔄 REENG 3", callback_data="admin_block_send:12")
+        ],
+        [
+            InlineKeyboardButton(text="🔄 REENG 4", callback_data="admin_block_send:13")
+        ],
+        [
             InlineKeyboardButton(text="❌ Скасувати", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
         ]
     ])
@@ -1029,6 +1054,17 @@ async def send_block_select(message: Message, state: FSMContext):
             ],
             [
                 InlineKeyboardButton(text="9️⃣ Онбординг", callback_data="admin_block_send:9")
+            ],
+            [
+                InlineKeyboardButton(text="🔄 REENG 1", callback_data="admin_block_send:10"),
+                InlineKeyboardButton(text="🔄 REENG 2A", callback_data="admin_block_send:11")
+            ],
+            [
+                InlineKeyboardButton(text="🔄 REENG 2B", callback_data="admin_block_send:14"),
+                InlineKeyboardButton(text="🔄 REENG 3", callback_data="admin_block_send:12")
+            ],
+            [
+                InlineKeyboardButton(text="🔄 REENG 4", callback_data="admin_block_send:13")
             ],
             create_back_button("admin_main")[0]
         ])
@@ -1082,7 +1118,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
             caption = (
                 "Шо, бро, знову на інфоциганів натрапив? 😏\n"
                 "Розслабся, тут без гівна.\n\n"
-                "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" [START]\n\n"
+                "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" 🚀\n\n"
                 "Коротше, <b>свій чувак у крипті</b>.\n"
                 "Тут усе чесно, без водички — чисто <b>практика, альфа і трохи фану</b> 😎\n\n"
                 "Готовий зловити щось, що <b>реально працює</b>, а не чергову \"мотивуючу байку\"?"
@@ -1150,6 +1186,135 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
             block_name = "Onboarding"
             await send_onboarding(bot, target_user, "https://notion.so/yamato-start")
             sent = True
+
+        elif block_num == 10:
+            block_name = "Reeng 1"
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="👉 Покажи на практиці", callback_data="reeng_show_practice")],
+                [InlineKeyboardButton(text="👉 Окей, зрозумів", callback_data="reeng_understood")]
+            ])
+            message_text = (
+                "ℹ️ Бачу, тебе зацікавила спільнота Yamato.\n"
+                "Маємо для тебе приємний бонус.\n\n"
+                "<b>3 питання, які більшість ігнорує — і саме через це втрачає гроші:</b>\n\n"
+                "1️⃣ Я реально заробляю — чи просто сподіваюсь \"швидко вистрілить\"?\n\n"
+                "2️⃣ Якщо ця угода піде в мінус — я знаю, що робити, чи просто панікую?\n\n"
+                "3️⃣ Я зараз дію з розумінням ринку — чи через нестачу грошей і страх втратити шанс?\n\n"
+                "Якщо ці питання дратують — вони якраз про те місце, де зазвичай і зливають."
+            )
+            await bot.send_message(target_user, message_text, reply_markup=keyboard, parse_mode="HTML")
+            sent = True
+
+        elif block_num == 11:
+            block_name = "Reeng 2"
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="👉 Подивитись відео 🎥", callback_data="reeng_watch_video")],
+                [InlineKeyboardButton(text="👉 Це про мою ситуацію", callback_data="reeng_my_situation")]
+            ])
+            message_text = (
+                "Ось конкретика 👇\n\n"
+                "<b>Коротке відео (3–4 хв):</b>\n"
+                "Як ми перевіряємо угоду перед входом,\n"
+                "щоб не втратити гроші, навіть якщо ринок \"виглядає перспективно\".\n\n"
+                "<b>У відео без філософії:</b>\n"
+                "• з чого реально почати, якщо немає великого депозиту\n"
+                "• як зрозуміти, що ти лізеш у ринок без готовності до мінуса\n"
+                "• простий чек: ти контролюєш ситуацію чи тебе веде емоція"
+            )
+            await bot.send_message(target_user, message_text, reply_markup=keyboard, parse_mode="HTML")
+            sent = True
+
+        elif block_num == 14:
+            block_name = "Reeng 2B"
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="👉 Покажи приклад", callback_data="reeng_show_example")],
+                [InlineKeyboardButton(text="👉 Поки пропущу", callback_data="reeng_skip")]
+            ])
+            message_text = (
+                "Одна річ, яку майже ніхто не хоче чути.\n\n"
+                "<b>Найбільші втрати — не через ринок.</b>\n\n"
+                "А через момент, коли:\n"
+                "— грошей мало\n"
+                "— досвіду мало\n"
+                "— інформації багато, але вона суперечлива\n"
+                "— і хочеться \"нарешті зайти й відігратись\"\n\n"
+                "Саме в цей момент більшість і робить найгірші рішення."
+            )
+            await bot.send_message(target_user, message_text, reply_markup=keyboard, parse_mode="HTML")
+            sent = True
+
+        elif block_num == 12:
+            block_name = "Reeng 3"
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="👉 Хочу зрозуміти цей підхід", callback_data="reeng_understand_approach")],
+                [InlineKeyboardButton(text="👉 Я ще думаю", callback_data="reeng_still_thinking")]
+            ])
+            message_text = (
+                "Тепер без романтики. Факти 👇\n\n"
+                "<b>Засновник Yamato, Яків, втратив понад $30 000.</b>\n\n"
+                "Не за день.\n"
+                "Не на одному активі.\n\n"
+                "А через:\n"
+                "— входи без системи\n"
+                "— віру в \"експертів\"\n"
+                "— гонитву за швидким заробітком\n\n"
+                "Саме після цього з'явилась Yamato.\n"
+                "Не як \"ще один чат\",\n"
+                "а як спосіб не повторювати ці помилки знову."
+            )
+            await bot.send_message(target_user, message_text, reply_markup=keyboard, parse_mode="HTML")
+            sent = True
+
+        elif block_num == 13:
+            block_name = "Reeng 4"
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="👉 Зайти в Yamato", callback_data="yamato_proceed_to_payment")],
+                [InlineKeyboardButton(text="👉 Залишу на потім", callback_data="reeng_later")]
+            ])
+            message_text = (
+                "Скажу прямо.\n\n"
+                "<b>Yamato — не для всіх.</b>\n\n"
+                "Але якщо ти:\n"
+                "— втомився жити \"від можливості до можливості\"\n"
+                "— хочеш фінансової стабільності, а не разових удач\n"
+                "— хочеш жити нормально, дозволяти собі базові речі,\n"
+                "   а не постійно рахувати й обмежувати себе\n\n"
+                "Тоді ти вже розумієш, навіщо існує Yamato.\n\n"
+                "Двері відкриті. Ти знаєш, де нас знайти."
+            )
+            await bot.send_message(target_user, message_text, reply_markup=keyboard, parse_mode="HTML")
+            sent = True
+
+        elif block_num == 6:
+            # Анкета: відправляємо CTA на старт опитування
+            block_name = "Survey CTA"
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="Мені це треба 🔥", callback_data="yamato_need_this")]
+            ])
+            message_text = (
+                "Слухай, бро, скажи чесно — скільки разів уже <i>\"починав із понеділка\"</i>? 😅\n\n"
+                "<b>Крипта — це не рулетка і не марафон зливів.</b>\n"
+                "Просто більшість не мають нормального оточення, яке підтримає, коли все летить у мінус.\n\n"
+                "Ми в <b>Yamato</b> якраз говоримо про це — ми не просто чат, а місце, де ти відчуєш справжній \"смак\" крипти і досягнеш \"дзену\".\n\n"
+                "Хочеш відчути себе частиною нашого ком'юніті, де замість \"зливайся\" кажуть <b>\"тримай лінію\"</b>? 💪"
+            )
+            try:
+                await bot.send_message(
+                    target_user,
+                    message_text,
+                    reply_markup=keyboard,
+                    parse_mode="HTML"
+                )
+                sent = True
+            except Exception as e:
+                logger.error(f"[ADMIN] Не вдалося надіслати блок 6 користувачу {target_user}: {e}")
+                try:
+                    # fallback без розмітки
+                    await bot.send_message(target_user, message_text)
+                    sent = True
+                except Exception as e2:
+                    logger.error(f"[ADMIN] Fallback text send failed для {target_user}: {e2}")
+                    sent = False
         
         else:
             await callback.answer(f"⚠️ Блок {block_num} ще не реалізовано", show_alert=True)
@@ -1175,8 +1340,19 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
             
             try:
                 await callback.message.edit_text(status_text, reply_markup=keyboard, parse_mode="HTML")
-            except:
+            except Exception:
                 await callback.message.answer(status_text, reply_markup=keyboard, parse_mode="HTML")
+        else:
+            fail_text = (
+                f"❌ <b>НЕ ВДАЛОСЯ НАДІСЛАТИ</b>\n\n"
+                f"📮 Блок: {block_num}\n"
+                f"👤 User: <code>{target_user}</code>\n"
+                f"Перевір: користувач не заблокував бота / чат існує."
+            )
+            try:
+                await callback.message.edit_text(fail_text, parse_mode="HTML")
+            except Exception:
+                await callback.message.answer(fail_text, parse_mode="HTML")
         
         await state.clear()
         
@@ -1190,10 +1366,9 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         )
         
         keyboard = InlineKeyboardMarkup(inline_keyboard=create_back_button("admin_main"))
-        
         try:
             await callback.message.edit_text(error_text, reply_markup=keyboard, parse_mode="HTML")
-        except:
+        except Exception:
             await callback.message.answer(error_text, reply_markup=keyboard, parse_mode="HTML")
         
         await state.clear()
@@ -1834,3 +2009,329 @@ async def subscription_reminder_execute(callback: CallbackQuery):
     await callback.message.edit_text(result_text, reply_markup=keyboard, parse_mode="HTML")
     
     logger.info(f"[ADMIN] Subscription reminders sent: {success_count} success, {fail_count} failed")
+
+
+# ==================== РЕЗУЛЬТАТИ АНКЕТИ ====================
+@admin_router.callback_query(F.data.startswith("admin_view_survey:"))
+async def admin_view_survey(callback: CallbackQuery):
+    """Переглянути результати анкети користувача"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer()
+    
+    parts = callback.data.split(":")
+    tg_id = int(parts[1])
+    ref_page = int(parts[2]) if len(parts) > 2 else 1
+    
+    # Отримуємо результати анкети
+    survey = await rq.get_funnel_survey_results(tg_id)
+    
+    if not survey:
+        text = (
+            f"<b>📋 РЕЗУЛЬТАТИ АНКЕТИ</b>\n\n"
+            f"🆔 Користувач: <code>{tg_id}</code>\n\n"
+            f"❌ Користувач не проходив анкету або дані відсутні"
+        )
+    else:
+        # Мапінг значень на українські назви
+        exp_map = {
+            "newbie": "Новачок",
+            "3_6_months": "3–6 місяців",
+            "about_year": "~рік",
+            "luna_ftx": "Пережив LUNA / FTX"
+        }
+        
+        pain_map = {
+            "losses": "Зливи",
+            "no_system": "Безсистемність",
+            "scammers": "Інфоцигани",
+            "dont_know_start": "Не знаю з чого почати"
+        }
+        
+        goal_map = {
+            "less_errors": "Менше помилок",
+            "stable": "Стабільності",
+            "community": "Нормальне ком'юніті",
+            "logic": "Логіку рішень"
+        }
+        
+        name = survey.get("name") or "—"
+        experience = exp_map.get(survey.get("experience"), survey.get("experience") or "—")
+        pain = pain_map.get(survey.get("pain_points"), survey.get("pain_points") or "—")
+        goal = goal_map.get(survey.get("goal"), survey.get("goal") or "—")
+        
+        status = "✅ Завершено" if survey.get("funnel_completed") else "🔄 В процесі"
+        
+        text = (
+            f"<b>📋 РЕЗУЛЬТАТИ АНКЕТИ</b>\n\n"
+            f"🆔 Користувач: <code>{tg_id}</code>\n"
+            f"📛 Ім'я: {name}\n\n"
+            
+            f"<b>1️⃣ Досвід у крипті:</b>\n{experience}\n\n"
+            f"<b>2️⃣ Основна біль:</b>\n{pain}\n\n"
+            f"<b>3️⃣ Мета:</b>\n{goal}\n\n"
+            
+            f"<b>Статус:</b> {status}\n"
+            f"<b>Стадія:</b> {survey.get('stage', '—')}"
+        )
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⬅️ До картки", callback_data=f"admin_user_details:{tg_id}:{ref_page}")]
+    ])
+    
+    try:
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
+    except:
+        await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+
+
+# ==================== ВИДАЛЕННЯ КОРИСТУВАЧА ====================
+@admin_router.callback_query(F.data.startswith("admin_delete_user_confirm:"))
+async def admin_delete_user_confirm(callback: CallbackQuery):
+    """Підтвердження видалення користувача"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer()
+    
+    parts = callback.data.split(":")
+    tg_id = int(parts[1])
+    ref_page = int(parts[2]) if len(parts) > 2 else 1
+    
+    # Отримуємо ім'я користувача
+    name_email = await rq.get_email_name_to_id(tg_id)
+    name = name_email[0] if name_email else "Невідомо"
+    
+    text = (
+        f"<b>⚠️ ПІДТВЕРДЖЕННЯ ВИДАЛЕННЯ</b>\n\n"
+        f"🆔 ID: <code>{tg_id}</code>\n"
+        f"📛 Ім'я: {name}\n\n"
+        f"❗️ <b>УВАГА!</b> Це видалить користувача з:\n"
+        f"• Таблиці користувачів (User)\n"
+        f"• Таблиці підписок (UserPayed)\n"
+        f"• Таблиці замовлень (UserOrder)\n"
+        f"• Даних воронки (FunnelProgress)\n"
+        f"• Запланованих блоків (ScheduledBlock)\n\n"
+        f"<b>Дану операцію НЕМОЖЛИВО скасувати!</b>"
+    )
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="✅ ТАК, ВИДАЛИТИ", callback_data=f"admin_delete_user_execute:{tg_id}:{ref_page}"),
+            InlineKeyboardButton(text="❌ Скасувати", callback_data=f"admin_user_details:{tg_id}:{ref_page}")
+        ]
+    ])
+    
+    try:
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
+    except:
+        await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+
+
+@admin_router.callback_query(F.data.startswith("admin_delete_user_execute:"))
+async def admin_delete_user_execute(callback: CallbackQuery):
+    """Виконати видалення користувача"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    parts = callback.data.split(":")
+    tg_id = int(parts[1])
+    ref_page = int(parts[2]) if len(parts) > 2 else 1
+    
+    await callback.answer("Видаляю користувача...", show_alert=False)
+    
+    # Видаляємо з оперативної пам'яті воронки
+    if tg_id in funnel_data:
+        del funnel_data[tg_id]
+        logger.info(f"[ADMIN] Видалено {tg_id} з funnel_data")
+    
+    # Видаляємо з БД
+    success = await rq.delete_user_completely(tg_id)
+    
+    if success:
+        text = (
+            f"✅ <b>КОРИСТУВАЧА ВИДАЛЕНО</b>\n\n"
+            f"🆔 ID: <code>{tg_id}</code>\n\n"
+            f"Користувача повністю видалено з бази даних"
+        )
+        logger.info(f"[ADMIN] Admin {callback.from_user.id} видалив користувача {tg_id}")
+    else:
+        text = (
+            f"❌ <b>ПОМИЛКА ВИДАЛЕННЯ</b>\n\n"
+            f"🆔 ID: <code>{tg_id}</code>\n\n"
+            f"Не вдалося видалити користувача. Перевірте логи."
+        )
+        logger.error(f"[ADMIN] Не вдалося видалити користувача {tg_id}")
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⬅️ До списку", callback_data=f"admin_users_list:{ref_page}")]
+    ])
+    
+    try:
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
+    except:
+        await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+
+
+# ==================== АНАЛІТИКА ВОРОНКИ ====================
+@admin_router.callback_query(F.data == "admin_funnel_analytics")
+async def admin_funnel_analytics(callback: CallbackQuery):
+    """Детальна аналітика воронки"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer("⏳ Завантажую статистику...", show_alert=False)
+    
+    # Отримуємо статистику
+    stats = await rq.get_all_funnel_statistics()
+    
+    if not stats:
+        text = "❌ <b>Помилка завантаження статистики</b>"
+    else:
+        total = stats.get("total_users", 0)
+        completed = stats.get("completed", 0)
+        in_progress = stats.get("in_progress", 0)
+        completion_rate = stats.get("completion_rate", 0)
+        
+        # Топ 3 досвіду
+        exp_stats = stats.get("by_experience", {})
+        exp_top = sorted(exp_stats.items(), key=lambda x: x[1], reverse=True)[:3]
+        
+        # Топ 3 болей
+        pain_stats = stats.get("by_pain", {})
+        pain_top = sorted(pain_stats.items(), key=lambda x: x[1], reverse=True)[:3]
+        
+        # Топ 3 цілей
+        goal_stats = stats.get("by_goal", {})
+        goal_top = sorted(goal_stats.items(), key=lambda x: x[1], reverse=True)[:3]
+        
+        # Мапінг значень
+        exp_map = {
+            "newbie": "Новачок",
+            "3_6_months": "3–6 міс",
+            "about_year": "~рік",
+            "luna_ftx": "LUNA/FTX"
+        }
+        
+        pain_map = {
+            "losses": "Зливи",
+            "no_system": "Безсистемність",
+            "scammers": "Інфоцигани",
+            "dont_know_start": "Не знаю"
+        }
+        
+        goal_map = {
+            "less_errors": "Менше помилок",
+            "stable": "Стабільність",
+            "community": "Ком'юніті",
+            "logic": "Логіка"
+        }
+        
+        exp_text = "\n".join([f"  • {exp_map.get(k, k)}: {v}" for k, v in exp_top]) if exp_top else "  Немає даних"
+        pain_text = "\n".join([f"  • {pain_map.get(k, k)}: {v}" for k, v in pain_top]) if pain_top else "  Немає даних"
+        goal_text = "\n".join([f"  • {goal_map.get(k, k)}: {v}" for k, v in goal_top]) if goal_top else "  Немає даних"
+        
+        text = (
+            f"<b>📊 АНАЛІТИКА ВОРОНКИ</b>\n"
+            f"ℹ️ {datetime.now().strftime('%d.%m.%Y %H:%M')}\n\n"
+            
+            f"<b>📈 ЗАГАЛЬНА СТАТИСТИКА:</b>\n"
+            f"👥 Всього користувачів: <b>{total}</b>\n"
+            f"✅ Завершили: <b>{completed}</b>\n"
+            f"🔄 В процесі: <b>{in_progress}</b>\n"
+            f"📊 Конверсія: <b>{completion_rate}%</b>\n\n"
+            
+            f"<b>🎯 ТОП-3 ДОСВІД:</b>\n{exp_text}\n\n"
+            f"<b>💔 ТОП-3 БОЛІ:</b>\n{pain_text}\n\n"
+            f"<b>🎁 ТОП-3 ЦІЛІ:</b>\n{goal_text}"
+        )
+    
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="📥 Експорт CSV", callback_data="admin_export_funnel_csv")
+        ],
+        [
+            InlineKeyboardButton(text="🔄 Оновити", callback_data="admin_funnel_analytics"),
+            InlineKeyboardButton(text="⬅️ Назад", callback_data="admin_main")
+        ]
+    ])
+    
+    try:
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
+    except:
+        await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+
+
+# ==================== ЕКСПОРТ СТАТИСТИКИ ====================
+@admin_router.callback_query(F.data == "admin_export_funnel_csv")
+async def admin_export_funnel_csv(callback: CallbackQuery):
+    """Експорт статистики воронки у CSV"""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("❌ Доступ заборонено", show_alert=True)
+        return
+    
+    await callback.answer("⏳ Генерую CSV...", show_alert=False)
+    
+    try:
+        from database.models import FunnelProgress
+        import csv
+        from io import StringIO
+        
+        async with async_session() as session:
+            result = await session.execute(select(FunnelProgress))
+            all_progress = result.scalars().all()
+            
+            # Створюємо CSV
+            output = StringIO()
+            writer = csv.writer(output)
+            
+            # Заголовки
+            writer.writerow(['TG_ID', 'Name', 'Experience', 'Pain_Points', 'Goal', 'Stage', 'Completed', 'Last_Updated'])
+            
+            # Дані
+            import json
+            for progress in all_progress:
+                try:
+                    data = json.loads(progress.data)
+                    writer.writerow([
+                        progress.tg_id,
+                        data.get("name", ""),
+                        data.get("experience", ""),
+                        data.get("pain_points", ""),
+                        data.get("goal", ""),
+                        progress.stage,
+                        "YES" if data.get("funnel_completed") else "NO",
+                        progress.last_updated.strftime('%Y-%m-%d %H:%M:%S') if progress.last_updated else ""
+                    ])
+                except:
+                    continue
+            
+            # Відправляємо файл
+            csv_content = output.getvalue()
+            from aiogram.types import BufferedInputFile
+            
+            file = BufferedInputFile(
+                csv_content.encode('utf-8-sig'),  # BOM для Excel
+                filename=f"funnel_stats_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+            )
+            
+            await callback.message.answer_document(
+                document=file,
+                caption=f"📊 <b>Експорт статистики воронки</b>\n\n✅ Всього записів: {len(all_progress)}",
+                parse_mode="HTML"
+            )
+            
+            logger.info(f"[ADMIN] CSV експорт виконано адміном {callback.from_user.id}")
+            
+    except Exception as e:
+        logger.error(f"Помилка експорту CSV: {e}")
+        await callback.message.answer(
+            f"❌ <b>Помилка експорту</b>\n\n{str(e)}",
+            parse_mode="HTML"
+        )
+

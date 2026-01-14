@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 
 # ════════════════════════════════════════════════════════════════
-# [DATABASE] SHARED DATABASE PATH
+# 💾 SHARED DATABASE PATH
 # ════════════════════════════════════════════════════════════════
 # Шлях до спільної БД - ДВА рівні вгору від цього файлу
 # yamatopay/database/models.py -> yamatopay/ -> yamato_voronka/ -> db.sqlite3
@@ -17,8 +17,8 @@ yamatopay_dir = os.path.dirname(current_dir)  # yamatopay/
 project_root = os.path.dirname(yamatopay_dir)  # yamato_voronka/
 DB_PATH = os.path.join(project_root, "db.sqlite3")
 
-print(f"[DATABASE]  Database path: {DB_PATH}")
-print(f"[OK] Exists: {os.path.exists(DB_PATH)}")
+print(f"💾  Database path: {DB_PATH}")
+print(f"✅ Exists: {os.path.exists(DB_PATH)}")
 
 engine = create_async_engine(url=f"sqlite+aiosqlite:///{DB_PATH}")
 async_session = async_sessionmaker(engine)

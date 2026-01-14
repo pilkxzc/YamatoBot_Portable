@@ -1,5 +1,5 @@
 """
-[MONEY] Payment Listener
+💰 Payment Listener
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Слухач повідомлень про оплату через Redis
 Обробка платежів та створення запрошень
@@ -49,7 +49,7 @@ def get_days(price: float) -> int:
             return x["days"]
 
 # ════════════════════════════════════════════════════════════════
-# [MONEY] PAYMENT LISTENER CLASS
+# 💰 PAYMENT LISTENER CLASS
 # ════════════════════════════════════════════════════════════════
 
 class PaymentListener:
@@ -57,8 +57,8 @@ class PaymentListener:
     🎧 Клас для прослуховування повідомлень про оплату
     
     Отримує повідомлення через Redis та обробляє:
-    - [OK] Успішні платежі
-    - [ERROR] Невдалі платежі  
+    - ✅ Успішні платежі
+    - ❌ Невдалі платежі  
     - 🔗 Створення запрошень в Discord/Telegram
     """
     
@@ -69,7 +69,7 @@ class PaymentListener:
         self.listener_task = None
     
     async def start(self):
-        """[START] Запустити слухач"""
+        """🚀 Запустити слухач"""
         logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         logger.info("🎧 Starting Payment Listener...")
         # Use shared create_redis_client which falls back to fakeredis when Redis is unavailable
@@ -109,14 +109,21 @@ class PaymentListener:
             
             async for message in self.pubsub.listen():
                 if message["type"] == "message":
-                    channel = message["channel"]
+                    channel = message.get("channel")
+                    data = message.get("data")
+
+                    # Normalize channel/data to str for both redis and fakeredis
+                    if isinstance(channel, bytes):
+                        channel = channel.decode()
+                    if isinstance(data, bytes):
+                        data = data.decode()
                     
                     if channel == REDIS_PAYMENT_CHANNEL:
                         logger.info(f"💰 Payment notification received")
-                        await self._process_message(message["data"])
+                        await self._process_message(data)
                     elif channel == REDIS_URL_DISCORD:
                         logger.info(f"🔗 Discord URL notification received")
-                        await self._process_message_url_discord(message["data"])
+                        await self._process_message_url_discord(data)
 
         except asyncio.CancelledError:
             logger.info("⚠️  Listener task cancelled")
@@ -164,27 +171,27 @@ class PaymentListener:
                 if add_pay:
                     await self.bot.send_message(
                         tg_id,  
-                        "[OK] Оплата успішно проведена!\n"
+                        "✅ Оплата успішно проведена!\n"
                         "🎉 Вітаємо! Доступ активовано."
                     )
                     logger.info(f"✅ Payment processed for user {tg_id}")
                 else:
                     await self.bot.send_message(
                         tg_id, 
-                        "[WARNING] Зв'яжіться з менеджером, проблеми з базою."
+                        "⚠️ Зв'яжіться з менеджером, проблеми з базою."
                     )
                     logger.error(f"❌ Database error for user {tg_id}")
                     
             elif status == "failed":
-                text = "[ERROR] Оплата не пройшла\n"
+                text = "❌ Оплата не пройшла\n"
                 logger.warning(f"❌ Payment failed for user {tg_id}")
                 await self.bot.send_message(tg_id, text)
                 
             elif status == "none":
                 await self.bot.send_message(
                     tg_id,  
-                    "[ERROR] Оплата не проведена, або мережа перегружена\n"
-                    "[SYNC] Спробуйте пізніше або зв'яжіться з підтримкою"
+                    "❌ Оплата не проведена, або мережа перегружена\n"
+                    "🔄 Спробуйте пізніше або зв'яжіться з підтримкою"
                 )
                 logger.warning(f"⚠️  Payment not found for user {tg_id}")
                 

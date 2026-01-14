@@ -82,14 +82,14 @@ async def cmd_start(message: Message, state: FSMContext):
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"👋 **Вітаємо, {message.from_user.first_name}!**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "[TARGET] **Yamato Payment Bot**\n\n"
+            "🎯 **Yamato Payment Bot**\n\n"
             "🔹 Оберіть дію з меню нижче:\n"
             "   [💳] **Оплата** - придбати підписку\n"
             "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
             "✨ **Після оплати ви отримаєте:**\n"
-            "   [OK] Доступ до закритої Telegram групи\n"
-            "   [OK] Доступ до Discord сервера\n"
-            "   [OK] Підтримка 24/7\n\n"
+            "   ✅ Доступ до закритої Telegram групи\n"
+            "   ✅ Доступ до Discord сервера\n"
+            "   ✅ Підтримка 24/7\n\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
         
@@ -132,10 +132,10 @@ async def main_pay(message:Message, state:FSMContext):
             "[💳] **ТАРИФНІ ПЛАНИ**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
             "📌 Оберіть підходящий тариф нижче:\n\n"
-            "[MONEY] Всі тарифи включають:\n"
-            "   [OK] Доступ до Telegram групи\n"
-            "   [OK] Доступ до Discord сервера\n"
-            "   [OK] Підтримка 24/7\n"
+            "💰 Всі тарифи включають:\n"
+            "   ✅ Доступ до Telegram групи\n"
+            "   ✅ Доступ до Discord сервера\n"
+            "   ✅ Підтримка 24/7\n"
         )
         
         logger.info(f"💳 Getting keyboard for user {message.from_user.id}")
@@ -183,7 +183,7 @@ async def main_subs(message:Message, state:FSMContext):
                 # Активна підписка
                 subscription_links = (
                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                    "[OK] **АКТИВНА ПІДПИСКА**\n"
+                    "✅ **АКТИВНА ПІДПИСКА**\n"
                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                     "🎉 Ваша підписка активна!\n\n"
                     "🔗 **ПОСИЛАННЯ НА ДОСТУП:**\n"
@@ -203,20 +203,20 @@ async def main_subs(message:Message, state:FSMContext):
                     
                     # Визначаємо статус за кількістю днів
                     if diff.days < 3:
-                        status_emoji = "[WARNING]"
+                        status_emoji = "⚠️"
                         status_text = "Завершується незабаром!"
                     elif diff.days < 7:
                         status_emoji = "⏰"
                         status_text = "Менше тижня"
                     else:
-                        status_emoji = "[OK]"
+                        status_emoji = "✅"
                         status_text = "Активна"
                     
                     # Форматуємо дату вручну (без strftime для уникнення помилок кодування)
                     date_str = f"{d.day:02d}.{d.month:02d}.{d.year} {d.hour:02d}:{d.minute:02d}"
                     
                     subscription_info = (
-                        "\n[STATS] **ІНФОРМАЦІЯ ПРО ПІДПИСКУ:**\n"
+                        "\n📈 **ІНФОРМАЦІЯ ПРО ПІДПИСКУ:**\n"
                         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
                         f"{status_emoji} **Статус:** {status_text}\n\n"
                         f"⏰ **Залишилось:** {diff.days} днів {hours} годин\n"
@@ -226,14 +226,14 @@ async def main_subs(message:Message, state:FSMContext):
                     
                     if diff.days < 7:
                         subscription_info += (
-                            "[INFO] **Рекомендація:**\n"
+                            "ℹ️ **Рекомендація:**\n"
                             "   Продовжте підписку заздалегідь,\n"
                             "   щоб не втратити доступ!\n\n"
                             "   👉 Натисніть '[💳] Оплата'"
                         )
                     else:
                         subscription_info += (
-                            "[INFO] **Все чудово!**\n"
+                            "ℹ️ **Все чудово!**\n"
                             "   Насолоджуйтесь доступом до\n"
                             "   нашої спільноти!"
                         )
@@ -242,9 +242,9 @@ async def main_subs(message:Message, state:FSMContext):
         else:
             error_text = (
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-                "[ERROR] **ПОМИЛКА**\n"
+                "❌ **ПОМИЛКА**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                "[WARNING] Не вдалося завантажити дані\n\n"
+                "⚠️ Не вдалося завантажити дані\n\n"
                 "📞 Зв'яжіться з підтримкою:\n"
                 "   @OlezhaCrypto\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -275,7 +275,7 @@ async def main_subs(message:Message, state:FSMContext):
 #         "💬 **AI ЧАТ АКТИВОВАНО**\n"
 #         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
 #         "🤖 Я готовий допомогти!\n\n"
-#         "[INFO] **Можете запитати:**\n"
+#         "ℹ️ **Можете запитати:**\n"
 #         "   • Інформацію про тарифи\n"
 #         "   • Технічну підтримку\n"
 #         "   • Загальні питання\n\n"
@@ -406,14 +406,14 @@ async def handle_any_message(message: Message, state: FSMContext):
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
                 f"👋 **Вітаємо, {message.from_user.first_name}!**\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-                "[TARGET] **Yamato Payment Bot**\n\n"
+                "🎯 **Yamato Payment Bot**\n\n"
                 "🔹 Оберіть дію з меню нижче:\n"
                 "   [💳] **Оплата** - придбати підписку\n"
                 "   ⭐ **Особистий кабінет** - інформація про підписку\n\n"
                 "✨ **Після оплати ви отримаєте:**\n"
-                "   [OK] Доступ до закритої Telegram групи\n"
-                "   [OK] Доступ до Discord сервера\n"
-                "   [OK] Підтримка 24/7\n\n"
+                "   ✅ Доступ до закритої Telegram групи\n"
+                "   ✅ Доступ до Discord сервера\n"
+                "   ✅ Підтримка 24/7\n\n"
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             )
             
@@ -701,7 +701,7 @@ async def def_admin_setid(message:Message, state: FSMContext):
 async def admin_reginfluencer(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     result = await rq.get_all_influencers()
-    text1 = "[OK] ID : Promo \n"
+    text1 = "✅ ID : Promo \n"
     if result:
         for x in result:
             text1 += f"👤{x.tg_id}\t:\t{x.promo_code}\n"
@@ -762,7 +762,7 @@ async def category(callback:CallbackQuery, state: FSMContext):
         
         tariff_text = (
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            "[MONEY] **ТАРИФ ОБРАНО**\n"
+            "💰 **ТАРИФ ОБРАНО**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         )
         
@@ -792,7 +792,7 @@ async def category(callback:CallbackQuery, state: FSMContext):
             "   • Підтвердження оплати\n"
             "   • Отримання чеків\n"
             "   • Важливих повідомлень\n\n"
-            "[INFO] Приклад: example@gmail.com"
+            "ℹ️ Приклад: example@gmail.com"
         )
         await callback.message.answer(email_request, parse_mode="Markdown")
         await state.set_state(ChatStates.input_mail)
@@ -809,10 +809,10 @@ async def enter_mail(message:Message, state: FSMContext):
     valid_email = is_valid_email(message.text)
     if valid_email==False:
         error_text = (
-            "[WARNING] **НЕВІРНИЙ EMAIL**\n"
+            "❌ **НЕВІРНИЙ EMAIL**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "[ERROR] Це не схоже на email адресу\n\n"
-            "[INFO] **Правильний формат:**\n"
+            "❌ Це не схоже на email адресу\n\n"
+            "ℹ️ **Правильний формат:**\n"
             "   example@gmail.com\n"
             "   user123@mail.com\n\n"
             "✍️ Спробуйте ще раз:"
@@ -829,7 +829,7 @@ async def enter_mail(message:Message, state: FSMContext):
         return
     
     email_confirmed = (
-        "[OK] **EMAIL ПІДТВЕРДЖЕНО**\n"
+        "✅ **EMAIL ПІДТВЕРДЖЕНО**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"📧 **Ваш email:** {message.text}\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -841,7 +841,7 @@ async def enter_mail(message:Message, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "💸 Введіть промокод, якщо є\n"
         "   (або напишіть 'немає')\n\n"
-        "[TARGET] **Промокод дає:**\n"
+        "🎁 **Промокод дає:**\n"
         "   • Знижку на тариф\n"
         "   • Додаткові бонуси\n"
         "   • Приємні сюрпризи"
@@ -865,7 +865,7 @@ async def enter_promo(message:Message, state: FSMContext):
         logging.error(f"enter_promo in dbase - {e}")
     
     promo_saved = (
-        "[OK] **ПРОМОКОД ЗБЕРЕЖЕНО**\n"
+        "✅ **ПРОМОКОД ЗБЕРЕЖЕНО**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"🎁 **Код:** {message.text.upper()}\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -895,7 +895,7 @@ async def paymethod_crypto(callback: CallbackQuery, state: FSMContext):
     
     crypto_payment_text = (
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "[MONEY] **ОПЛАТА КРИПТОВАЛЮТОЮ**\n"
+        "💰 **ОПЛАТА КРИПТОВАЛЮТОЮ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "🪙 **Мережа:** TRC20 (TRON)\n"
         "💵 **Валюта:** USDT\n\n"
@@ -905,7 +905,7 @@ async def paymethod_crypto(callback: CallbackQuery, state: FSMContext):
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"💸 **СУМА ДО ОПЛАТИ:** `{value[0]}` USDT\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        "[WARNING] **ВАЖЛИВО!**\n\n"
+        "⚠️ **ВАЖЛИВО!**\n\n"
         "‼️ Обов'язково переведіть **ТОЧНУ** суму\n"
         f"   **{value[0]} USDT**\n\n"
         "🔸 Копійки (`.{value[1]}`) - це ваш\n"
@@ -929,7 +929,7 @@ async def paymethod_cash(callback: CallbackQuery, state: FSMContext):
     
     processing_text = (
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "[SYNC] **ГЕНЕРАЦІЯ ПОСИЛАННЯ**\n"
+        "🔄 **ГЕНЕРАЦІЯ ПОСИЛАННЯ**\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         "⏳ Створюємо посилання для оплати...\n"
         "   Зачекайте кілька секунд\n\n"
@@ -972,9 +972,9 @@ async def paymethod_cash(callback: CallbackQuery, state: FSMContext):
     except Exception as e:
         error_text = (
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            "[ERROR] **ПОМИЛКА**\n"
+            "❌ **ПОМИЛКА**\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "[WARNING] Не вдалося створити посилання\n\n"
+            "⚠️ Не вдалося створити посилання\n\n"
             "📞 Зв'яжіться з підтримкою:\n"
             "   @OlezhaCrypto\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -995,7 +995,7 @@ async def paymethod_cryptorecive(callback: CallbackQuery, state: FSMContext):
         "🔹 Шукаємо вашу транзакцію\n"
         "🔹 Це може зайняти 1-5 хвилин\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "[INFO] Ви отримаєте повідомлення\n"
+        "ℹ️ Ви отримаєте повідомлення\n"
         "   як тільки оплата підтвердиться!\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     )
@@ -1031,7 +1031,7 @@ async def paymethod_cryptoinfo(callback: CallbackQuery, state: FSMContext):
         "4️⃣ Введіть ТОЧНУ суму з копійками\n"
         "5️⃣ Підтвердіть переказ\n\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "[WARNING] **ВАЖЛИВО!**\n\n"
+        "⚠️ **ВАЖЛИВО!**\n\n"
         "‼️ Копійки (.XXX) - це ваш\n"
         "   унікальний ідентифікатор!\n\n"
         "‼️ Без точної суми оплата\n"

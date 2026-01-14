@@ -6,10 +6,39 @@
 """
 
 import sys
+import os
 import ctypes
 import threading
 import time
+import logging
 from datetime import datetime
+
+# Встановлюємо UTF-8 для всього Python процесу
+if sys.platform == "win32":
+    # Встановлюємо UTF-8 для stdout/stderr
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
+    if hasattr(sys.stderr, 'reconfigure'):
+        sys.stderr.reconfigure(encoding='utf-8')
+    
+    # Встановлюємо UTF-8 для консолі Windows
+    try:
+        ctypes.windll.kernel32.SetConsoleOutputCP(65001)  # UTF-8
+        ctypes.windll.kernel32.SetConsoleCP(65001)  # UTF-8
+    except:
+        pass
+    
+    # Встановлюємо змінну середовища для Python
+    os.environ['PYTHONIOENCODING'] = 'utf-8'
+
+# Налаштовуємо logging з UTF-8
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.StreamHandler(sys.stdout)
+    ]
+)
 
 def disable_console_interaction():
     """
@@ -39,13 +68,13 @@ def disable_console_interaction():
             result = kernel32.SetConsoleMode(handle, new_mode)
             
             if result:
-                print("[OK] Console interaction disabled successfully")
+                print("✅ Console interaction disabled successfully")
                 print("ℹ️  Bot will not hang when console is clicked or keys are pressed")
             else:
-                print("[WARNING] Warning: Could not disable console interaction")
+                print("⚠️ Warning: Could not disable console interaction")
                 
     except Exception as e:
-        print(f"[ERROR] Error disabling console interaction: {e}")
+        print(f"❌ Error disabling console interaction: {e}")
 
 def clear_input_buffer():
     """Очищає буфер введення консолі"""
@@ -71,7 +100,7 @@ def monitor_console():
     # Запускаємо в фоновому потоці
     monitor_thread = threading.Thread(target=monitor, daemon=True)
     monitor_thread.start()
-    print("[SYNC] Console buffer monitor started")
+    print("🔄 Console buffer monitor started")
 
 def setup_stable_console():
     """
@@ -86,7 +115,7 @@ def setup_stable_console():
     # Запускаємо моніторинг
     monitor_console()
     
-    print("[OK] Console setup complete - bot should not hang")
+    print("✅ Console setup complete - bot should not hang")
     print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
 if __name__ == "__main__":
@@ -95,7 +124,7 @@ if __name__ == "__main__":
     # Тестування - запускаємо нескінченний цикл
     try:
         print("🧪 Testing console stability...")
-        print("[WARNING]  Try clicking in console or pressing keys")
+        print("⚠️  Try clicking in console or pressing keys")
         print("📍 Press Ctrl+C to exit")
         
         counter = 0
@@ -105,4 +134,4 @@ if __name__ == "__main__":
             time.sleep(2)
             
     except KeyboardInterrupt:
-        print("\n[OK] Console test completed successfully!")
+        print("\n✅ Console test completed successfully!")

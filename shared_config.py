@@ -41,6 +41,6 @@ BOT_CONFIG = {
     }
 }
 
-print(f"[CONFIG] Shared database: {SHARED_DB_PATH}")
-print(f"[CONFIG] Redis URL: {REDIS_URL}")
-print(f"[CONFIG] Sync channels configured: {len(BOT_CONFIG['sync_channels'])}")
+print(f"⚙️ Shared database: {SHARED_DB_PATH}")
+print(f"⚙️ Redis URL: {REDIS_URL}")
+print(f"⚙️ Sync channels configured: {len(BOT_CONFIG['sync_channels'])}")

@@ -86,11 +86,19 @@ class PaymentListener:
         try:
             async for message in self.pubsub.listen():
                 if message["type"] == "message":
-                    channel = message["channel"]
-                    if channel== REDIS_PAYMENT_CHANNEL:
-                        await self._process_message(message["data"])
+                    channel = message.get("channel")
+                    data = message.get("data")
+
+                    # Normalize bytes -> str for redis/fakeredis consistency
+                    if isinstance(channel, bytes):
+                        channel = channel.decode()
+                    if isinstance(data, bytes):
+                        data = data.decode()
+
+                    if channel == REDIS_PAYMENT_CHANNEL:
+                        await self._process_message(data)
                     elif channel == REDIS_URL_DISCORD:
-                        await self._process_message_url_discord(message["data"])
+                        await self._process_message_url_discord(data)
 
         except asyncio.CancelledError:
             pass
@@ -115,7 +123,7 @@ class PaymentListener:
                                         disc_link=""
                                         )
                 if add_pay:
-                    await self.bot.send_message(tg_id,  "[OK] Оплата успішно проведена!\n")
+                    await self.bot.send_message(tg_id,  "✅ Оплата успішно проведена!\n")
                     # Онбординг після успішної оплати (Блок 9)
                     from app.yamato_funnel import send_onboarding
                     notion_url = "https://notion.so/yamato-start"  # Замінити на реальний лінк
@@ -124,11 +132,11 @@ class PaymentListener:
                     await self.bot.send_message(tg_id, "звяжіться з менеджером, проблеми з базою.")
             elif status == "failed":
                 text = (
-                    "[ERROR] Оплата не прошла\n"
+                    "❌ Оплата не прошла\n"
                     )
                 logger.info(f"from webhook_payment, {text}")
             elif status == "none":
-                await self.bot.send_message(tg_id,  " [ERROR] Оплата не проведена, або мережа перегружена\n")
+                await self.bot.send_message(tg_id,  " ❌ Оплата не проведена, або мережа перегружена\n")
                 logger.info(f" dont found pay: {tg_id}")
         except Exception as e:
             logging.error(f"_process_payment_message - {e}")

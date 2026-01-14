@@ -15,7 +15,7 @@ async def check_all():
         payed = result.scalar_one_or_none()
         
         if payed:
-            print("[OK] Знайдено в UserPayed:")
+            print("✅ Знайдено в UserPayed:")
             print(f"   ID: {payed.id}")
             print(f"   TG ID: {payed.tg_id}")
             print(f"   Дата початку: {payed.date_start}")
@@ -24,14 +24,14 @@ async def check_all():
             print(f"   TG Link: {payed.tg_link}")
             print(f"   Discord Link: {payed.disc_link}")
         else:
-            print("[ERROR] НЕ знайдено в UserPayed")
+            print("❌ НЕ знайдено в UserPayed")
         
         print("\n" + "="*50 + "\n")
         
         # Перевіряємо всі записи UserPayed
         result_all = await session.execute(select(UserPayed))
         all_payed = result_all.scalars().all()
-        print(f"[STATS] Всього записів в UserPayed: {len(all_payed)}")
+        print(f"📈 Всього записів в UserPayed: {len(all_payed)}")
         for user in all_payed:
             print(f"   • TG ID: {user.tg_id}, Закінчується: {user.date_exp}")
 

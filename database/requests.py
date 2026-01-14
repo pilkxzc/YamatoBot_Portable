@@ -3,6 +3,7 @@ from database.models import User, UserOrder, Influencer, UserPayed, InfluencersI
 from sqlalchemy import select, delete, func, update
 #import datetime
 from datetime import time, datetime, timedelta
+from typing import Optional, Dict, Any
 import time
 import logging
 import pandas as pd
@@ -373,6 +374,41 @@ async def delete_user_by_id(tg_id: int):
         except Exception as e:
             await session.rollback()
             logger.error(f"Ошибка при удалении tg_id={tg_id}: {e}")
+
+
+async def delete_user_completely(tg_id: int) -> bool:
+    """Повне видалення користувача з усіх таблиць"""
+    from database.models import FunnelProgress, ScheduledBlock
+    async with async_session() as session:
+        try:
+            # Видаляємо з UserPayed
+            await session.execute(
+                delete(UserPayed).where(UserPayed.tg_id == tg_id)
+            )
+            # Видаляємо з UserOrder
+            await session.execute(
+                delete(UserOrder).where(UserOrder.tg_id == tg_id)
+            )
+            # Видаляємо з FunnelProgress
+            await session.execute(
+                delete(FunnelProgress).where(FunnelProgress.tg_id == tg_id)
+            )
+            # Видаляємо заплановані блоки
+            await session.execute(
+                delete(ScheduledBlock).where(ScheduledBlock.tg_id == tg_id)
+            )
+            # Видаляємо з User (основна таблиця)
+            await session.execute(
+                delete(User).where(User.tg_id == tg_id)
+            )
+            
+            await session.commit()
+            logger.info(f"✅ Користувач {tg_id} повністю видалено з БД")
+            return True
+        except Exception as e:
+            await session.rollback()
+            logger.error(f"❌ Помилка при повному видаленні користувача {tg_id}: {e}")
+            return False
 
 
 
@@ -775,4 +811,98 @@ async def getxls_payed_today():
     except Exception as e:
         logger.error(f"get xls today admin 2 step compress - {e}")
         return None
+
+
+async def get_funnel_survey_results(tg_id: int) -> Optional[Dict[str, Any]]:
+    """Отримати результати анкети користувача з воронки"""
+    try:
+        from database.models import FunnelProgress
+        async with async_session() as session:
+            result = await session.execute(
+                select(FunnelProgress).where(FunnelProgress.tg_id == tg_id)
+            )
+            progress = result.scalar_one_or_none()
+            
+            if progress and progress.data:
+                import json
+                data = json.loads(progress.data)
+                survey = {
+                    "name": data.get("name"),
+                    "experience": data.get("experience"),
+                    "pain_points": data.get("pain_points"),
+                    "goal": data.get("goal"),
+                    "funnel_completed": data.get("funnel_completed", False),
+                    "survey_started": data.get("survey_started", False),
+                    "stage": progress.stage
+                }
+                return survey
+            return None
+    except Exception as e:
+        logger.error(f"Помилка отримання результатів анкети для {tg_id}: {e}")
+        return None
+
+
+async def get_all_funnel_statistics() -> Dict[str, Any]:
+    """Отримати повну статистику воронки"""
+    try:
+        from database.models import FunnelProgress
+        async with async_session() as session:
+            result = await session.execute(select(FunnelProgress))
+            all_progress = result.scalars().all()
+            
+            import json
+            total_users = len(all_progress)
+            completed = 0
+            in_survey = 0
+            by_stage = {}
+            by_experience = {}
+            by_pain = {}
+            by_goal = {}
+            
+            for progress in all_progress:
+                try:
+                    data = json.loads(progress.data)
+                    
+                    # Статус воронки
+                    if data.get("funnel_completed"):
+                        completed += 1
+                    if data.get("survey_started"):
+                        in_survey += 1
+                    
+                    # Розподіл по стадіях
+                    stage = progress.stage or "unknown"
+                    by_stage[stage] = by_stage.get(stage, 0) + 1
+                    
+                    # Досвід
+                    exp = data.get("experience")
+                    if exp:
+                        by_experience[exp] = by_experience.get(exp, 0) + 1
+                    
+                    # Болі
+                    pain = data.get("pain_points")
+                    if pain:
+                        by_pain[pain] = by_pain.get(pain, 0) + 1
+                    
+                    # Цілі
+                    goal = data.get("goal")
+                    if goal:
+                        by_goal[goal] = by_goal.get(goal, 0) + 1
+                except:
+                    continue
+            
+            return {
+                "total_users": total_users,
+                "completed": completed,
+                "in_survey": in_survey,
+                "in_progress": total_users - completed,
+                "by_stage": by_stage,
+                "by_experience": by_experience,
+                "by_pain": by_pain,
+                "by_goal": by_goal,
+                "completion_rate": round(completed / total_users * 100, 1) if total_users > 0 else 0
+            }
+    except Exception as e:
+        logger.error(f"Помилка отримання статистики воронки: {e}")
+        return {}
+
 

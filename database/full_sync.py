@@ -230,9 +230,10 @@ class FullDatabaseSync:
                         
                         if not existing_user:
                             # Створюємо нового користувача
+                            username = row['username'] if 'username' in row.keys() else 'Unknown'
                             new_user = User(
                                 tg_id=tg_id,
-                                user_name=row.get('username', 'Unknown'),
+                                user_name=username,
                                 date_reg=datetime.utcnow()
                             )
                             session.add(new_user)

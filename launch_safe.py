@@ -37,21 +37,21 @@ def main():
     
     # Check for required files
     if not os.path.exists("main.py"):
-        safe_print("[ERROR] main.py not found!")
+        safe_print("❌ main.py not found!")
         return
         
     if not os.path.exists("console_fix.py"):
-        safe_print("[ERROR] console_fix.py not found!")
+        safe_print("❌ console_fix.py not found!")
         return
     
-    safe_print("[OK] All files found")
+    safe_print("✅ All files found")
     safe_print("")
     
     try:
-        safe_print("[START] Starting Yamato Bot Ecosystem...")
-        safe_print("[INFO] Main Bot + Discord Bot + YamatoPay Bot")
-        safe_print("[INFO] Console interaction disabled - bots will not hang")
-        safe_print("[INFO] Press Ctrl+C to stop all bots")
+        safe_print("🚀 Starting Yamato Bot Ecosystem...")
+        safe_print("ℹ️ Main Bot + Discord Bot + YamatoPay Bot")
+        safe_print("ℹ️ Console interaction disabled - bots will not hang")
+        safe_print("ℹ️ Press Ctrl+C to stop all bots")
         safe_print("==========================================")
         safe_print("")
         
@@ -80,14 +80,14 @@ def main():
                     print(output.strip())
                     
         except KeyboardInterrupt:
-            print("\\n[WARNING] Stopping bots...")
+            print("\\n⚠️ Stopping bots...")
             process.terminate()
             process.wait()
             
     except Exception as e:
-        print(f"[ERROR] Error starting bots: {e}")
+        print(f"❌ Error starting bots: {e}")
     
-    print("\\n[OK] Launcher finished")
+    print("\\n✅ Launcher finished")
 
 if __name__ == "__main__":
     main()
