@@ -9,6 +9,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 import logging
+import asyncio
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 import database.requests as rq
@@ -1107,8 +1108,8 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         from pathlib import Path
         
         MEMES_DIR = Path(__file__).parent.parent / "memes"
-        WELCOME_MEME = MEMES_DIR / "welcome_to_crypto.jpg"
-        TUTORIAL_COVER = MEMES_DIR / "tutorial_cover.jpg"
+        BANER1 = MEMES_DIR / "baner1.png"  # БЛОК 1 (привітання)
+        BANER2 = MEMES_DIR / "baner2.png"  # БЛОК 2+ (туторіал та інше)
         
         sent = False
         block_name = ""
@@ -1116,21 +1117,22 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         if block_num == 1:
             block_name = "Welcome"
             caption = (
-                "Шо, бро, знову на інфоциганів натрапив? 😏\n"
-                "Розслабся, тут без гівна.\n\n"
-                "Я так само колись починав — без знань, без системи, просто вірив у меми про \"<i>туземун</i>\" 🚀\n\n"
-                "Коротше, <b>свій чувак у крипті</b>.\n"
-                "Тут усе чесно, без водички — чисто <b>практика, альфа і трохи фану</b> 😎\n\n"
-                "Готовий зловити щось, що <b>реально працює</b>, а не чергову \"мотивуючу байку\"?"
+                "Шо, бро, відчуття, що в крипті всі щось знають, а ти — постійно доганяєш? 😏\n"
+                "Спокійно. Це норм.\n\n"
+                "💸 90% людей зливають не через ринок, а через хаос у голові.\n\n"
+                "Тут без інфоциганів і без \"ось сигнал — купуй\".\n"
+                "👉 Ми не вчимо вгадувати.\n"
+                "👉 Ми вчимо НЕ РОБИТИ ДУРНИХ ДІЙ.\n\n"
+                "Хочеш подивитись, як це виглядає на практиці?"
             )
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="Давай інфу 🔥", callback_data="yamato_get_info")],
-                [InlineKeyboardButton(text="Та шо там у тебе?", callback_data="yamato_whats_inside")]
+                [InlineKeyboardButton(text="Та шо тут?", callback_data="yamato_whats_here")]
             ])
             
             try:
-                if WELCOME_MEME.exists():
-                    await bot.send_photo(target_user, photo=FSInputFile(WELCOME_MEME), caption=caption, reply_markup=keyboard, parse_mode="HTML")
+                if BANER1.exists():
+                    await bot.send_photo(target_user, photo=FSInputFile(BANER1), caption=caption, reply_markup=keyboard, parse_mode="HTML")
                 else:
                     await bot.send_photo(target_user, photo=URLInputFile("https://picsum.photos/seed/crypto-welcome/1200/800.jpg"), caption=caption, reply_markup=keyboard, parse_mode="HTML")
                 sent = True
@@ -1141,21 +1143,18 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
         elif block_num == 2:
             block_name = "Tutorial"
             caption = (
-                "Та не парся, не буде лекцій і нудятини 😴\n\n"
-                "Для тебе підготував короткий туторіал із <b>реально корисною інфою</b> — без води, без фігні, все як ти любиш 💪\n\n"
-                "Хочеш розібратись, як зібрати свій крипто-портфель і <b>не злити</b> депозит після першої червоної свічки?\n\n"
-                "Тут усе по-людському:\n"
-                "[✅] <b>10 хвилин чистої альфи</b>\n"
-                "[✅] Нічого зайвого\n"
-                "[✅] Після — вже будеш <b>на голову вищим за 80% новачків</b>\n\n"
-                "Давай туторіал 👇"
+                "🚀 <b>БЛОК 2. Туторіал / перший контакт</b>\n\n"
+                "Без лекцій і води.\n\n"
+                "Ось короткий туторіал — як зібрати портфель і не злити депозит після першої червоної свічки.\n\n"
+                "Це не \"як заробити\".\n"
+                "Це як <b>перестати шкодити собі</b>."
             )
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="Давай туторіал 🎬", callback_data="yamato_get_tutorial")]
+                [InlineKeyboardButton(text="👉 Давай туторіал 🎬", callback_data="yamato_get_tutorial")]
             ])
             try:
-                if TUTORIAL_COVER.exists():
-                    await bot.send_photo(target_user, photo=FSInputFile(TUTORIAL_COVER), caption=caption, reply_markup=keyboard, parse_mode="HTML")
+                if BANER2.exists():
+                    await bot.send_photo(target_user, photo=FSInputFile(BANER2), caption=caption, reply_markup=keyboard, parse_mode="HTML")
                 else:
                     await bot.send_photo(target_user, photo=URLInputFile("https://picsum.photos/seed/crypto-tutorial/1200/800.jpg"), caption=caption, reply_markup=keyboard, parse_mode="HTML")
                 sent = True
@@ -1194,7 +1193,7 @@ async def send_block_execute(callback: CallbackQuery, state: FSMContext):
                 [InlineKeyboardButton(text="👉 Окей, зрозумів", callback_data="reeng_understood")]
             ])
             message_text = (
-                "ℹ️ Бачу, тебе зацікавила спільнота Yamato.\n"
+                "Бачу, тебе зацікавила спільнота Yamato.\n"
                 "Маємо для тебе приємний бонус.\n\n"
                 "<b>3 питання, які більшість ігнорує — і саме через це втрачає гроші:</b>\n\n"
                 "1️⃣ Я реально заробляю — чи просто сподіваюсь \"швидко вистрілить\"?\n\n"
